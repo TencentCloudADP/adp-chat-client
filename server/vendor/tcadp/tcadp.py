@@ -706,18 +706,26 @@ class TCADP(BaseVendor):
         if 'Error' in resp['Response']:
             raise Exception(resp['Response']['Error'])
 
+        # 提取 RequestId，处理失败时附加到异常信息便于排查
+        tc_request_id = resp['Response'].get('RequestId', '')
+
         records = []
-        for record_data in resp['Response']['Records']:
-            if self._is_v2_record(record_data):
-                records.append(record_data)
-            else:
-                converted = self._convert_legacy_record(record_data, conversation_id)
-                result = converted.model_dump(exclude_none=True)
-                # 将上游原始字段补充到转换结果中（不覆盖已转换的字段）
-                for key, value in record_data.items():
-                    if key not in result and value is not None:
-                        result[key] = value
-                records.append(result)
+        try:
+            for record_data in resp['Response']['Records']:
+                if self._is_v2_record(record_data):
+                    records.append(record_data)
+                else:
+                    converted = self._convert_legacy_record(record_data, conversation_id)
+                    result = converted.model_dump(exclude_none=True)
+                    # 将上游原始字段补充到转换结果中（不覆盖已转换的字段）
+                    for key, value in record_data.items():
+                        if key not in result and value is not None:
+                            result[key] = value
+                    records.append(result)
+        except Exception as e:
+            raise Exception(
+                f'{e} (RequestId={tc_request_id}, ConversationId={conversation_id})'
+            ) from e
         return records
 
     async def get_messages_v2(
@@ -750,8 +758,16 @@ class TCADP(BaseVendor):
         if 'Error' in response:
             raise Exception(response['Error'])
 
-        raw_messages = response.get('Messages', [])
-        records = self._convert_messages_to_records(raw_messages, conversation_id)
+        # 提取 RequestId，处理失败时附加到异常信息便于排查
+        tc_request_id = response.get('RequestId', '')
+
+        try:
+            raw_messages = response.get('Messages', [])
+            records = self._convert_messages_to_records(raw_messages, conversation_id)
+        except Exception as e:
+            raise Exception(
+                f'{e} (RequestId={tc_request_id}, ConversationId={conversation_id})'
+            ) from e
 
         return {
             'Records': records,

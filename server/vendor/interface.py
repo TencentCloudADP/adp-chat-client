@@ -4,7 +4,7 @@ ADP Chat Protocol V2 Data Structures and Vendor Interfaces
 
 from enum import Enum
 from typing import Protocol, List, Dict, Optional, Any, Union
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 from sanic.request.types import Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from model.chat import ChatConversation
@@ -166,6 +166,21 @@ class WebSearch(BaseModel):
 class FileCollection(BaseModel):
     MaxFileCount: int
     SupportedFileTypes: List[str]
+
+    @model_validator(mode='before')
+    @classmethod
+    def _normalize_field_names(cls, data: Any) -> Any:
+        """兼容旧版 API 返回的字段名。
+
+        腾讯云 ADP 旧版接口返回 MaxAllowedUploadFileCount，
+        新版返回 MaxFileCount，此处做归一化避免 ValidationError。
+        """
+        if isinstance(data, dict):
+            if 'MaxFileCount' not in data and 'MaxAllowedUploadFileCount' in data:
+                data['MaxFileCount'] = data['MaxAllowedUploadFileCount']
+            if 'SupportedFileTypes' not in data and 'AllowedFileTypes' in data:
+                data['SupportedFileTypes'] = data['AllowedFileTypes']
+        return data
 
 
 class Widget(BaseModel):
