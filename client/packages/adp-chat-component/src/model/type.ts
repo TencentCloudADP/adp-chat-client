@@ -144,6 +144,17 @@ export interface ChatI18n {
   collapseWritingFiles?: string
   /** 修改了 N 个文件，支持 {count} 占位符 */
   collapseWroteFiles?: string
+  /* ───────── 工具项状态（对齐 webim ToolFileOperation V2） ───────── */
+  /** 文件已修改（edit 完成） */
+  fileModified?: string
+  /** 文件已新建（write 完成） */
+  fileCreated?: string
+  /** 文件已删除（delete 完成） */
+  fileDeleted?: string
+  /** 执行失败（bash 类工具错误提示） */
+  execFailed?: string
+  /** 调用失败（非 bash 工具错误提示） */
+  callFailed?: string
   /* ───────── 反问澄清（questionnaire） ───────── */
   /** 澄清卡片默认标题（后端未下发 title 时使用） */
   clarifyTitle?: string
@@ -385,6 +396,13 @@ export const defaultChatI18n: Required<ChatI18n> = {
   collapseWritingFiles: '修改文件中',
   collapseWroteFiles: '修改了{count}个文件',
 
+  /* 工具项状态（对齐 webim ToolFileOperation V2） */
+  fileModified: '已修改',
+  fileCreated: '已新建',
+  fileDeleted: '已删除',
+  execFailed: '执行失败',
+  callFailed: '调用失败',
+
   /* 反问澄清 */
   clarifyTitle: '问题澄清',
   clarifyMultiHint: '支持多选',
@@ -532,6 +550,13 @@ export const defaultChatI18nEn: Required<ChatI18n> = {
   collapseReadFiles: 'Read {count} file(s)',
   collapseWritingFiles: 'Writing files...',
   collapseWroteFiles: 'Modified {count} file(s)',
+
+  /* Tool item status (aligned with webim ToolFileOperation V2) */
+  fileModified: 'Modified',
+  fileCreated: 'Created',
+  fileDeleted: 'Deleted',
+  execFailed: 'Execution failed',
+  callFailed: 'Call failed',
 
   /* Clarification (questionnaire) */
   clarifyTitle: 'Clarification',

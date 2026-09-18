@@ -201,11 +201,12 @@ const reasoningMessages = computed(() => {
 /**
  * 根据消息类型和工具名称返回折叠分类
  * 支持 tool_call、task_execution、thought 类型
+ * 工具名大小写不敏感（对齐 webim：后端可能下发 `Agent` / `WebSearch` 等首字母大写形式）
  */
 function getCollapseKindForMsg(msg: Message): CollapseKind | '' {
     if (msg.Type === 'thought') return 'thought';
     if (msg.Type !== 'tool_call' && msg.Type !== 'task_execution') return '';
-    const toolName = msg.ExtraInfo?.ToolName || '';
+    const toolName = (msg.ExtraInfo?.ToolName || '').toLowerCase();
     if (['websearch', 'web_search'].includes(toolName)) return 'search';
     if (['read', 'grep', 'glob'].includes(toolName)) return 'read';
     if (['write', 'edit'].includes(toolName)) return 'write';

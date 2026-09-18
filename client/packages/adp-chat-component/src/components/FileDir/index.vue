@@ -23,6 +23,8 @@
                 :lazy="true"
                 :load="loadChildren"
                 activable
+                :actived="activedValues"
+                @active="handleTreeActive"
                 :expand-on-click-node="true"
                 :keys="treeKeys"
                 @click="handleNodeClick"
@@ -189,6 +191,8 @@ async function initRootDir() {
     try {
         const entries = await fetchDirEntries(props.rootPath);
         treeData.value = entries.map(entryToTreeNode);
+        // 树数据就绪后消费挂起的高亮请求（locateAndActivate 在树未加载时挂起）
+        tryActivate();
     } finally {
         loading.value = false;
     }
@@ -196,6 +200,87 @@ async function initRootDir() {
 
 /** 刷新中状态 */
 const refreshing = ref(false);
+
+/** 待定位的文件名（外部 locateAndActivate 委托，树加载完成后消费） */
+let pendingActivateName = '';
+
+/** 深度搜索进行中的标记（避免重复请求） */
+let deepLocating = false;
+
+/** 树选中（激活）的节点值，对齐 webim 工作区文件选中态 */
+const activedValues = ref<string[]>([]);
+
+/**
+ * 受控处理树激活：第二次点击已选中节点时 t-tree 会试图取消选中（返回空数组），
+ * 此处忽略空选中保持原选中态（对齐 webim：选中文件不因重复点击而取消）
+ */
+function handleTreeActive(value: Array<string | number>) {
+    if (!value || value.length === 0) return;
+    activedValues.value = value as string[];
+}
+
+/**
+ * 宽松匹配：精确名匹配失败时，按路径后缀匹配
+ * （工具下发的 FileName 可能带路径前缀，如 workdir/报告.md）
+ */
+function matchEntry(entries: DirEntry[], name: string): DirEntry | undefined {
+    // 1. 精确匹配文件名
+    const exact = entries.find(e => e.type === 'FILE_TYPE_FILE' && e.name === name);
+    if (exact) return exact;
+    // 2. 路径后缀匹配（处理带路径前缀的 name）
+    return entries.find(
+        e => e.type === 'FILE_TYPE_FILE' && (e.path === name || e.path.endsWith('/' + name))
+    );
+}
+
+/**
+ * 树数据就绪后高亮选中目标文件（不触发 select/预览，
+ * 预览已由 URL 直连模式独立完成）；根目录未命中时深度搜索
+ */
+function tryActivate() {
+    if (!pendingActivateName) return;
+    const name = pendingActivateName;
+    pendingActivateName = '';
+    const rootEntries = treeData.value.map(n => n.entry);
+    const found = matchEntry(rootEntries, name);
+    if (found) {
+        activedValues.value = [found.path];
+    } else {
+        // 根目录未命中 → 深度搜索子目录
+        activateDeep(name);
+    }
+}
+
+/**
+ * 深度搜索：listDir depth=5 拉取多层目录，按文件名匹配后设置选中高亮
+ */
+async function activateDeep(name: string) {
+    if (deepLocating) return;
+    if (!props.applicationId || !props.workspaceId) return;
+    deepLocating = true;
+    try {
+        const response = await listDir(
+            {
+                app_id: props.applicationId,
+                path: props.rootPath,
+                depth: 5,
+                workspace_id: props.workspaceId,
+            },
+            props.applicationId
+        );
+        const entries: DirEntry[] = response.entries || [];
+        const found = matchEntry(entries, name);
+        if (found) {
+            activedValues.value = [found.path];
+        } else {
+            console.warn('[FileDir] 深度搜索未找到文件:', name, 'entries:', entries.length);
+        }
+    } catch (error) {
+        console.warn('[FileDir] 深度搜索失败:', error);
+    } finally {
+        deepLocating = false;
+    }
+}
 
 /** 刷新文件列表 */
 async function handleRefresh() {
@@ -275,6 +360,21 @@ watch(
 
 onBeforeUnmount(() => {
     clearLoadingTimeout();
+});
+
+defineExpose({
+    /**
+     * 外部委托高亮选中文件（对齐 webim 工作区选中态，不触发预览）：
+     * - 树已加载 → 立即匹配（根目录 → 深度搜索子目录）并设置选中
+     * - 树未加载 → 挂起，等 initRootDir 完成后自动消费
+     */
+    locateAndActivate: (name: string) => {
+        if (!name) return;
+        pendingActivateName = name;
+        if (!loading.value && treeData.value.length > 0) {
+            tryActivate();
+        }
+    },
 });
 </script>
 

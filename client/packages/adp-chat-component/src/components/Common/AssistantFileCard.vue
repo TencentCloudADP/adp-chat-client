@@ -18,8 +18,8 @@ const props = withDefaults(defineProps<Props>(), {
     files: () => [],
 });
 
-/** 注入父组件提供的文件预览方法 */
-const viewFile = inject<(filePath: string) => void>('viewFile', () => {});
+/** 注入父组件提供的文件预览方法（对齐 webim：传 { name, url } 对象） */
+const viewFile = inject<(info: { name: string; url: string }) => void>('viewFile', () => {});
 
 /**
  * 根据文件名获取图标名称
@@ -79,14 +79,12 @@ function getFileUrl(file: FileInfo): string {
 }
 
 /**
- * 预览文件（打开预览工作台）
+ * 预览文件（打开预览工作台，对齐 webim：URL 直连预览 + 目录树选中）
  */
 function handlePreview(file: FileInfo) {
-    // 优先使用文件 URL 中的路径，否则用文件名构建默认路径
     const url = getFileUrl(file);
-    const filePath = extractFilePath(url) || ('/workdir/' + (file.FileName || ''));
     if (viewFile) {
-        viewFile(filePath);
+        viewFile({ name: file.FileName || '', url });
     } else {
         // 降级：无预览工作台时新窗口打开
         if (url) {
@@ -94,20 +92,6 @@ function handlePreview(file: FileInfo) {
         } else {
             MessagePlugin.error('文件链接不可用');
         }
-    }
-}
-
-/**
- * 从 URL 中提取文件路径
- */
-function extractFilePath(url: string): string {
-    try {
-        const pathname = new URL(url).pathname;
-        // 匹配 /workdir/ 或类似路径
-        const match = pathname.match(/\/workdir\/.+$/);
-        return match ? decodeURIComponent(match[0]) : '';
-    } catch {
-        return '';
     }
 }
 

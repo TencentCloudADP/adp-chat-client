@@ -56,6 +56,38 @@ function toggleThought(msgId: string) {
 const count = computed(() => (props.messages || []).length);
 
 /**
+ * 按文件名去重后的写操作文件数（对齐 webim uniqueWriteFileCount）
+ * write/edit 工具按 Title||Name 去重，同一文件多次编辑只计一次
+ */
+const uniqueWriteFileCount = computed(() => {
+    const files = new Set<string>();
+    (props.messages || []).forEach(msg => {
+        if (msg.Type !== 'tool_call' && msg.Type !== 'task_execution') return;
+        const toolName = msg.ExtraInfo?.ToolName || '';
+        if (toolName === 'write' || toolName === 'edit') {
+            files.add(msg.Title || msg.Name || '');
+        }
+    });
+    return files.size || count.value;
+});
+
+/**
+ * 按文件名去重后的读操作文件数（对齐 webim uniqueReadFileCount）
+ * read/grep/glob 工具按 Title||Name 去重
+ */
+const uniqueReadFileCount = computed(() => {
+    const files = new Set<string>();
+    (props.messages || []).forEach(msg => {
+        if (msg.Type !== 'tool_call' && msg.Type !== 'task_execution') return;
+        const toolName = msg.ExtraInfo?.ToolName || '';
+        if (toolName === 'read' || toolName === 'grep' || toolName === 'glob') {
+            files.add(msg.Title || msg.Name || '');
+        }
+    });
+    return files.size || count.value;
+});
+
+/**
  * 根据 ToolName 返回工具分类
  */
 function getToolCategory(toolName: string): string {
@@ -109,16 +141,21 @@ function getMixedTitle(streaming: boolean): string {
     let readCount = 0;
     let searchCount = 0;
     let toolsCount = 0;
+    // 按文件名去重（对齐 webim getMixedTitle：同一文件多次读写只计一次）
+    const writeFiles = new Set<string>();
+    const readFiles = new Set<string>();
 
     msgs.forEach(msg => {
         if (msg.Type === 'thought') return;
         if (msg.Type !== 'tool_call' && msg.Type !== 'task_execution') return;
         const subKind = getMsgSubKind(msg);
-        if (subKind === 'write') writeCount++;
-        else if (subKind === 'read') readCount++;
+        if (subKind === 'write') writeFiles.add(msg.Title || msg.Name || '');
+        else if (subKind === 'read') readFiles.add(msg.Title || msg.Name || '');
         else if (subKind === 'search') searchCount++;
         else toolsCount++;
     });
+    writeCount = writeFiles.size;
+    readCount = readFiles.size;
 
     const parts: string[] = [];
     if (writeCount > 0) parts.push(fmt(t.collapseWroteFiles!, writeCount));
@@ -147,9 +184,9 @@ const titleText = computed(() => {
     case 'tools':
         return streaming ? t.collapseCallingTools! : fmt(t.collapseCalledTools!, count.value);
     case 'read':
-        return streaming ? t.collapseReadingFiles! : fmt(t.collapseReadFiles!, count.value);
+        return streaming ? t.collapseReadingFiles! : fmt(t.collapseReadFiles!, uniqueReadFileCount.value);
     case 'write':
-        return streaming ? t.collapseWritingFiles! : fmt(t.collapseWroteFiles!, count.value);
+        return streaming ? t.collapseWritingFiles! : fmt(t.collapseWroteFiles!, uniqueWriteFileCount.value);
     default:
         return '';
     }
@@ -263,6 +300,32 @@ function extractText(msg: Message): string {
     color: var(--td-text-color-placeholder);
 }
 
+/* ── 流式态：标题流光 + 箭头呼吸（对齐 webim streaming shimmer） ── */
+.collapsible-group--streaming .collapsible-group__title {
+    background-image: linear-gradient(100deg, transparent 0%, transparent 35%, rgba(0, 0, 0, 0.95) 50%, transparent 65%, transparent 100%);
+    background-size: 220% 100%;
+    background-position: 180% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: collapse-streaming-shimmer 1.6s linear infinite;
+    color: transparent;
+}
+
+.collapsible-group--streaming .collapsible-group__arrow {
+    animation: collapse-arrow-pulse 1.6s linear infinite;
+}
+
+@keyframes collapse-streaming-shimmer {
+    from { background-position: 180% 0; }
+    to   { background-position: -80% 0; }
+}
+
+@keyframes collapse-arrow-pulse {
+    0%   { opacity: 0.38; }
+    50%  { opacity: 1; }
+    100% { opacity: 0.38; }
+}
+
 .collapsible-group__arrow {
     display: inline-flex;
     align-items: center;
@@ -343,6 +406,15 @@ function extractText(msg: Message): string {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .collapsible-group--streaming .collapsible-group__title {
+        animation: none;
+        background-image: none;
+        color: var(--td-text-color-placeholder);
+    }
+    .collapsible-group--streaming .collapsible-group__arrow {
+        animation: none;
+        opacity: 1;
+    }
     .collapsible-group__loading-dot {
         animation: none;
         opacity: 0.6;

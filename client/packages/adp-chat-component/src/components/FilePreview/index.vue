@@ -12,6 +12,7 @@
             ref="docPreviewRef"
             class="file-preview-inner"
             :file-path="filePath"
+            :direct-url="fileUrl"
             :application-id="applicationId"
             :workspace-id="workspaceId"
             :sdk-url="sdkUrl"

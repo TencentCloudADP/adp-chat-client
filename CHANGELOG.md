@@ -1,3 +1,14 @@
+## v0.7.1 (2026-09-18)
+
+### Feat
+
+- **chat**: Mobile adaptation for the file preview panel — full-screen overlay layout, document list shown as a drawer
+- **chat**: Upgrade tool-call display — tools grouped by category with collapsible panels; file-related tools and file cards offer a "view" action linked to file preview
+
+### Fix
+
+- **server**: Fix incompatible protocol fields after upgrading chat from v1 to v2
+
 ## v0.7.0 (2026-09-01)
 
 ### Feat
