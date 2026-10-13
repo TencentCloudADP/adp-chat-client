@@ -33,11 +33,16 @@ class CoreApplication:
         apps = app.apps
         _apps_info = []
         for application_id, vendor_app in apps.items():
-            info = await vendor_app.get_info()
-            info.ApplicationId = application_id
-            _apps_info.append(info)
-            # print(vendor_app)
-            # print(info)
+            # 单个应用信息获取失败（如 vendor 网络不可达）不应阻断服务启动，跳过并记录
+            try:
+                info = await vendor_app.get_info()
+                info.ApplicationId = application_id
+                _apps_info.append(info)
+            except Exception as e:  # pylint: disable=broad-except
+                logging.error(
+                    '[update_application_info] skip app %s, get_info failed: %s',
+                    application_id, e,
+                )
 
         self.apps_info = _apps_info
         logging.info('[update_application_info] done')
