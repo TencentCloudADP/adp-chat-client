@@ -212,10 +212,12 @@ const channelRows = computed<ChannelRow[]>(() => {
 
 /**
  * 刷新渠道列表
+ * @param silent 静默刷新：不切换 loading（轮询期间使用），
+ *   避免表格 v-if/v-else 反复销毁重建造成"弹窗跟着刷新"的闪烁观感
  */
-const refreshList = async () => {
+const refreshList = async (silent = false) => {
     if (!props.applicationId) return;
-    loading.value = true;
+    if (!silent) loading.value = true;
     try {
         const res = await describeChannelList(
             { applicationId: props.applicationId, pageSize: 100, agentId: props.agentId || undefined },
@@ -227,7 +229,7 @@ const refreshList = async () => {
     } catch (err) {
         emit('loadError', err);
     } finally {
-        loading.value = false;
+        if (!silent) loading.value = false;
     }
 };
 
@@ -303,7 +305,9 @@ const handleConfigSubmitted = async () => {
  * 绑定/重配后后端异步建连，ConnectStatus 可能仍为 INIT，故立即刷新后再轮询若干次。
  */
 const refreshListWithPolling = async () => {
-    await refreshList();
+    // 绑定提交后的所有刷新均为静默更新（只更新列表状态，不闪 loading），
+    // 表格原地刷新数据，避免弹窗闪烁；打开弹窗等主动场景仍保留 loading
+    await refreshList(true);
     for (let i = 0; i < 5; i++) {
         const pending = rawChannelList.value.some(
             (ch) => ch.connectStatus !== ClawChannelStatus.SUCCESS
@@ -312,7 +316,8 @@ const refreshListWithPolling = async () => {
         if (!pending) break;
         await new Promise((resolve) => setTimeout(resolve, 2000));
         if (!props.modelValue) break;
-        await refreshList();
+        // 轮询静默刷新：不闪 loading，表格原地更新
+        await refreshList(true);
     }
 };
 
@@ -332,7 +337,8 @@ const handleClearConfirm = async (row: ChannelRow) => {
             apiConfig.value.deleteChannelApi,
         );
         MessagePlugin.success(mergedI18n.value.clearSuccess);
-        await refreshList();
+        // 静默刷新：清除成功用 MessagePlugin 提示即可，列表原地更新不闪 loading
+        await refreshList(true);
     } catch (err) {
         MessagePlugin.error(mergedI18n.value.clearFailed);
     } finally {

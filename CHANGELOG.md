@@ -9,6 +9,10 @@
 
 - **server**: Fix incompatible protocol fields after upgrading chat from v1 to v2
 
+### Optimize
+
+- **chat**: Optimize the refresh interaction of the channel binding status list
+
 ## v0.7.0 (2026-09-01)
 
 ### Feat
