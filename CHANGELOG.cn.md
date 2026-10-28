@@ -3,6 +3,7 @@
 ### Feat
 
 - **chat**: 文件预览面板移动端适配——全屏覆盖式布局，文档列表改为抽屉式弹出
+- **server**: 快捷按钮配置支持本地 JSON 文件（server/data/suggestions.json），env 中的 SUGGESTION_CONFIGS 优先、未配置时自动读取 JSON，规避 .env 多行 JSON 的单引号转义问题
 - **chat**: 工具调用展示形态升级——工具按类型分类展示并支持折叠，文件类工具及文件卡片提供"查看"按钮联动文件预览
 
 ### Fix

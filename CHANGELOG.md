@@ -3,6 +3,7 @@
 ### Feat
 
 - **chat**: Mobile adaptation for the file preview panel — full-screen overlay layout, document list shown as a drawer
+- **server**: Suggestion quick-button configs now support a local JSON file (server/data/suggestions.json); the env SUGGESTION_CONFIGS takes priority when set, otherwise the JSON file is loaded automatically, avoiding the .env multi-line JSON quoting pitfalls
 - **chat**: Upgrade tool-call display — tools grouped by category with collapsible panels; file-related tools and file cards offer a "view" action linked to file preview
 
 ### Fix
