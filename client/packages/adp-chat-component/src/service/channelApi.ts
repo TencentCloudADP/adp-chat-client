@@ -89,6 +89,20 @@ export interface ChannelSpecRaw {
         UserId?: string;
         AgentId?: string;
     };
+    /** 微信 ClawBot 配置（QrcodeStatus 为扫码状态：wait / scan / confirmed / expired） */
+    WechatClawBot?: {
+        QrcodeStatus?: string;
+        [key: string]: unknown;
+    };
+    /** 企微智能机器人配置（存在即表示已提交凭证） */
+    WecomRobot?: {
+        Websocket?: {
+            BotId?: string;
+            BotSecret?: string;
+            BindType?: number;
+        };
+        [key: string]: unknown;
+    };
     [key: string]: unknown;
 }
 
@@ -99,6 +113,10 @@ export interface ChannelItem {
     channelName: string;
     description: string;
     connectStatus: ClawChannelStatus;
+    /** 微信 ClawBot 二维码扫码状态（wait / scan / confirmed / expired） */
+    qrcodeStatus?: string;
+    /** 企微智能机器人配置是否存在（存在即已提交凭证） */
+    wecomRobot?: boolean;
     createTime: number;
     updateTime: number;
     spec: ChannelSpecRaw;
@@ -219,6 +237,10 @@ function normalizeChannelItem(raw: ChannelRawItem): ChannelItem {
         channelName: (spec.ChannelName || raw.ChannelName || '') as string,
         description: (spec.Description || raw.Description || '') as string,
         connectStatus: ((raw.ConnectStatus ?? raw.ChannelStatus ?? ClawChannelStatus.UNSPECIFIED) as ClawChannelStatus),
+        // WecomRobot / QrcodeStatus 均位于 Spec 内：企微 Spec.WecomRobot（存在即已提交凭证）；
+        // 微信 Spec.WechatClawBot.QrcodeStatus（扫码状态）
+        qrcodeStatus: (spec.WechatClawBot?.QrcodeStatus || '') as string,
+        wecomRobot: !!spec.WecomRobot,
         createTime: (raw.CreateTime || 0) as number,
         updateTime: (raw.UpdateTime || 0) as number,
         spec: spec as ChannelSpecRaw,
