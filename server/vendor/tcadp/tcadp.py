@@ -1570,8 +1570,10 @@ service_configs = {
             'region': 'ap-jakarta',
         },
         'cos': {
-            'ep': '{PrivateUrl}',
-            'access': '{PrivateUrl}/{bucket}',
+            # 私有化对象存储走独立 30900 端口（对齐 1 月版 42e5768 的私有云实现，
+            # v0.6.0 ServiceVendor 重构时误丢，此处恢复）
+            'ep': '{PrivateUrl}:30900',
+            'access': '{PrivateUrl}:30900/{bucket}',
             'addressing_style': 'path'
         },
         'sse': '{PrivateUrl}/v1/qbot/chat/sse'
