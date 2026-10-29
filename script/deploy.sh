@@ -85,6 +85,30 @@ ensure_dev_db_data_dir() {
     mkdir -p "$DEV_DB_DATA_DIR"
 }
 
+### AUTO_CREATE_ACCOUNT 免登录模式安全告警（需在 source .env 后调用）
+warn_auto_create_account() {
+    local val="${AUTO_CREATE_ACCOUNT,,}"
+    if [ "$val" = "true" ] || [ "$val" = "1" ]; then
+        local R="\033[1;31m" B="\033[1m" E="\033[0m"
+        echo -e "${R}┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓${E}"
+        echo -e "${R}┃${E} \033[1;41;37m                 SECURITY WARNING / 安全提醒                  \033[0m ${R}┃${E}"
+        echo -e "${R}┃${E}                                                                ${R}┃${E}"
+        echo -e "${R}┃${E} ${B}AUTO_CREATE_ACCOUNT${E} is enabled: anonymous access mode is ON.   ${R}┃${E}"
+        echo -e "${R}┃${E} Anyone visiting the page automatically gets an account and     ${R}┃${E}"
+        echo -e "${R}┃${E} can consume your Tencent Cloud ADP/LKE quota and model costs   ${R}┃${E}"
+        echo -e "${R}┃${E} via chat, file upload and API forwarding. Accounts can be      ${R}┃${E}"
+        echo -e "${R}┃${E} created without limit, making rate limits easy to bypass.      ${R}┃${E}"
+        echo -e "${R}┃${E} \033[31mUse with caution in production environments.\033[0m                   ${R}┃${E}"
+        echo -e "${R}┃${E}                                                                ${R}┃${E}"
+        echo -e "${R}┃${E} ${B}AUTO_CREATE_ACCOUNT${E} 已开启：免登录模式，匿名访客可直接使用。   ${R}┃${E}"
+        echo -e "${R}┃${E} 任何访客打开页面即可自动创建账号，并可通过对话、文件上传、     ${R}┃${E}"
+        echo -e "${R}┃${E} API 转发等接口消耗您的腾讯云 ADP/LKE 配额与模型费用；          ${R}┃${E}"
+        echo -e "${R}┃${E} 账号可被无限创建，流控容易被绕过。                             ${R}┃${E}"
+        echo -e "${R}┃${E} \033[31m生产环境请谨慎开启！\033[0m                                           ${R}┃${E}"
+        echo -e "${R}┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛${E}"
+    fi
+}
+
 ### 封装 deploy 逻辑
 deploy_instance() {
     local INSTANCE="$1"
@@ -92,6 +116,7 @@ deploy_instance() {
     cd $INSTANCE_DIR/$INSTANCE
     check_env
     source .env
+    warn_auto_create_account
     docker network create adp-chat-client-network-$INSTANCE
     docker run --name adp-chat-client-db-$INSTANCE -d --restart=unless-stopped -e POSTGRES_PASSWORD=$PGSQL_PASSWORD -v ./volume/db:/var/lib/postgresql/data --network adp-chat-client-network-$INSTANCE postgres:17
     docker run --name adp-chat-client-$INSTANCE -d --restart=unless-stopped -p $SERVER_HTTP_PORT:8000 --mount type=bind,source=./.env,target=/app/.env --network adp-chat-client-network-$INSTANCE adp-chat-client
@@ -104,6 +129,7 @@ debug_instance() {
     cd $INSTANCE_DIR/$INSTANCE
     check_env
     source .env
+    warn_auto_create_account
     docker network create adp-chat-client-network-$INSTANCE
     docker run --name adp-chat-client-db-$INSTANCE -d -e POSTGRES_PASSWORD=$PGSQL_PASSWORD -v ./volume/db:/var/lib/postgresql/data --network adp-chat-client-network-$INSTANCE postgres:17
     cd -

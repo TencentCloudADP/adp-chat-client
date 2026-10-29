@@ -95,6 +95,11 @@ class TAgenticConfig(
         default=False,
     )
 
+    DEV_MODE: bool = Field(
+        description="Whether running in local dev mode (set by make dev), used for console hints",
+        default=False,
+    )
+
     CHAT_MESSAGE_PAGE_SIZE: PositiveInt = Field(
         description="Number of messages to load per page when browsing chat history",
         default=100,
