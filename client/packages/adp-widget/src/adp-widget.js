@@ -1360,8 +1360,8 @@ let W = class extends _ {
         onclick: this.toggleDropdown,
         role: "button",
         tabindex: "0",
-        ref: (g) => {
-          this.triggerRef = g;
+        ref: (f) => {
+          this.triggerRef = f;
         },
         ...l
       },
@@ -1502,7 +1502,7 @@ let U = class extends _ {
       iconStart: l,
       iconEnd: u,
       iconSize: C = "md",
-      submit: g = !1
+      submit: f = !1
     } = e, h = {
       "data-color": i,
       "data-variant": o,
@@ -1513,7 +1513,7 @@ let U = class extends _ {
       "button",
       {
         class: "_Button_1jdeq_1",
-        type: g ? "submit" : "button",
+        type: f ? "submit" : "button",
         disabled: s,
         onClick: this.handleClick,
         ...h
@@ -2008,20 +2008,20 @@ let f3 = class extends _ {
       "data-w-size": i
     };
     r && r !== "normal" && (u["data-w-weight"] = r), n && n !== "start" && (u["data-w-text-align"] = n), e.autoFocus && (u.autofocus = !0), e.required && (u.required = !0), e.disabled && (u.disabled = !0), e.autoComplete && (u.autocomplete = e.autoComplete), e.pattern && (u.pattern = e.pattern);
-    const C = o ? B(o) : void 0, { style: g, dataColor: h } = C || {};
+    const C = o ? B(o) : void 0, { style: f, dataColor: h } = C || {};
     h && (u["data-color"] = h);
-    let f = g || "";
+    let g = f || "";
     const p = `width: ${l ? typeof l == "number" ? `${l}px` : l : "100%"};`;
-    if (f = f ? `${f} ${p}` : p, s && s > 0) {
+    if (g = g ? `${g} ${p}` : p, s && s > 0) {
       const w = `min-height: ${s * 1.5}em;`;
-      f = `${f} ${w}`;
+      g = `${g} ${w}`;
     }
-    return a && (f = `${f} font-style: italic;`), d && (f = `${f} text-decoration: line-through;`), /* @__PURE__ */ c(
+    return a && (g = `${g} font-style: italic;`), d && (g = `${g} text-decoration: line-through;`), /* @__PURE__ */ c(
       "textarea",
       {
         ...u,
         class: "_Textarea_bwepc_124 _TextBase_bwepc_1",
-        style: f
+        style: g
       }
     );
   }
@@ -2041,32 +2041,32 @@ let f3 = class extends _ {
       maxLines: s,
       minLines: l,
       width: u
-    } = this.props, C = i ? B(i) : void 0, { style: g, dataColor: h } = C || {};
-    let f = g || "";
+    } = this.props, C = i ? B(i) : void 0, { style: f, dataColor: h } = C || {};
+    let g = f || "";
     if (u) {
       const x = `width: ${typeof u == "number" ? `${u}px` : u};`;
-      f = f ? `${f} ${x}` : x;
+      g = g ? `${g} ${x}` : x;
     }
     if (l && l > 0) {
       const x = `min-height: ${l * 1.5}em; line-height: ${1.5};`;
-      f = f ? `${f} ${x}` : x;
+      g = g ? `${g} ${x}` : x;
     }
     if (n) {
       const p = "font-style: italic;";
-      f = f ? `${f} ${p}` : p;
+      g = g ? `${g} ${p}` : p;
     }
     if (a) {
       const p = "text-decoration: line-through;";
-      f = f ? `${f} ${p}` : p;
+      g = g ? `${g} ${p}` : p;
     }
     if (d && s && s > 1) {
       const p = `-webkit-line-clamp: ${s};`;
-      f = f ? `${f} ${p}` : p;
+      g = g ? `${g} ${p}` : p;
     }
     const v = {
       "data-w-size": t
     };
-    return o && o !== "normal" && (v["data-w-weight"] = o), r && r !== "start" && (v["data-w-text-align"] = r), h && (v["data-color"] = h), d && (!s || s === 1 ? v["data-w-truncate"] = !0 : v["data-w-clamp-lines"] = !0), /* @__PURE__ */ c("div", { class: "_TextBase_bwepc_1", style: f, ...v }, e);
+    return o && o !== "normal" && (v["data-w-weight"] = o), r && r !== "start" && (v["data-w-text-align"] = r), h && (v["data-color"] = h), d && (!s || s === 1 ? v["data-w-truncate"] = !0 : v["data-w-clamp-lines"] = !0), /* @__PURE__ */ c("div", { class: "_TextBase_bwepc_1", style: g, ...v }, e);
   }
   render() {
     return this.props.editable ? this.renderEditableText() : this.renderText();
@@ -2076,7 +2076,7 @@ ht(f3, "css", [S, lt]);
 f3 = pt([
   y("text-widget")
 ], f3);
-const Ct = ':host{display:inline-block;max-width:100%}.title-widget{margin:0;padding:0;font-family:var(--default-font-family);line-height:1.4;color:var(--color-text-emphasis);white-space:nowrap}.title-widget[data-size=sm]{font-size:1.125rem;line-height:1.625rem}.title-widget[data-size=md]{font-size:1.25rem;line-height:1.75rem}.title-widget[data-size=lg]{font-size:1.5rem;line-height:2rem}.title-widget[data-size=xl]{font-size:1.75rem;line-height:2.25rem}.title-widget[data-size="2xl"]{font-size:2rem;line-height:2.5rem}.title-widget[data-size="3xl"]{font-size:2.25rem;line-height:2.75rem}.title-widget[data-size="4xl"]{font-size:2.5rem;line-height:3rem}.title-widget[data-size="5xl"]{font-size:3rem;line-height:3.5rem}.title-widget[data-weight=normal]{font-weight:var(--font-weight-normal)}.title-widget[data-weight=medium]{font-weight:var(--font-weight-medium)}.title-widget[data-weight=semibold]{font-weight:var(--font-weight-semibold)}.title-widget[data-weight=bold]{font-weight:var(--font-weight-bold)}.title-widget[data-color=prose]{color:var(--color-text-prose)}.title-widget[data-color=primary]{color:var(--color-text-primary)}.title-widget[data-color=emphasis]{color:var(--color-text-emphasis)}.title-widget[data-color=secondary]{color:var(--color-text-secondary)}.title-widget[data-color=tertiary]{color:var(--color-text-tertiary)}.title-widget[data-color=success]{color:var(--color-text-success)}.title-widget[data-color=warning]{color:var(--color-text-warning)}.title-widget[data-color=danger]{color:var(--color-text-danger)}.title-widget[data-color=info]{color:var(--color-text-info)}.title-widget[data-align=start]{text-align:start}.title-widget[data-align=center]{text-align:center}.title-widget[data-align=end]{text-align:end}.title-widget[data-truncate][data-max-lines="1"]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title-widget[data-truncate]:not([data-max-lines="1"]){display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;word-break:break-word}';
+const Ct = ':host{display:inline-block;max-width:100%}.title-widget{margin:0;padding:0;font-family:var(--default-font-family);line-height:1.4;color:var(--color-text-emphasis)}.title-widget[data-size=sm]{font-size:1.125rem;line-height:1.625rem}.title-widget[data-size=md]{font-size:1.25rem;line-height:1.75rem}.title-widget[data-size=lg]{font-size:1.5rem;line-height:2rem}.title-widget[data-size=xl]{font-size:1.75rem;line-height:2.25rem}.title-widget[data-size="2xl"]{font-size:2rem;line-height:2.5rem}.title-widget[data-size="3xl"]{font-size:2.25rem;line-height:2.75rem}.title-widget[data-size="4xl"]{font-size:2.5rem;line-height:3rem}.title-widget[data-size="5xl"]{font-size:3rem;line-height:3.5rem}.title-widget[data-weight=normal]{font-weight:var(--font-weight-normal)}.title-widget[data-weight=medium]{font-weight:var(--font-weight-medium)}.title-widget[data-weight=semibold]{font-weight:var(--font-weight-semibold)}.title-widget[data-weight=bold]{font-weight:var(--font-weight-bold)}.title-widget[data-color=prose]{color:var(--color-text-prose)}.title-widget[data-color=primary]{color:var(--color-text-primary)}.title-widget[data-color=emphasis]{color:var(--color-text-emphasis)}.title-widget[data-color=secondary]{color:var(--color-text-secondary)}.title-widget[data-color=tertiary]{color:var(--color-text-tertiary)}.title-widget[data-color=success]{color:var(--color-text-success)}.title-widget[data-color=warning]{color:var(--color-text-warning)}.title-widget[data-color=danger]{color:var(--color-text-danger)}.title-widget[data-color=info]{color:var(--color-text-info)}.title-widget[data-align=start]{text-align:start}.title-widget[data-align=center]{text-align:center}.title-widget[data-align=end]{text-align:end}.title-widget[data-truncate][data-max-lines="1"]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title-widget[data-truncate]:not([data-max-lines="1"]){display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;word-break:break-word}';
 var ft = Object.defineProperty, gt = Object.getOwnPropertyDescriptor, mt = (e, t, i) => t in e ? ft(e, t, { enumerable: !0, configurable: !0, writable: !0, value: i }) : e[t] = i, vt = (e, t, i, o) => {
   for (var r = o > 1 ? void 0 : o ? gt(t, i) : t, n = e.length - 1, a; n >= 0; n--)
     (a = e[n]) && (r = a(r) || r);
@@ -2105,18 +2105,18 @@ let K = class extends _ {
       textAlign: n = "start",
       truncate: a = !1,
       maxLines: d = 1
-    } = e, { style: s, dataColor: l } = B(o);
-    let u = s || "";
-    if (a && d > 1) {
-      const g = `-webkit-line-clamp: ${d};`;
-      u = u ? `${u} ${g}` : g;
+    } = e, { style: s, dataColor: l } = B(o), u = Math.max(1, Math.floor(Number(d)) || 1);
+    let C = s || "";
+    if (a && u > 1) {
+      const h = `-webkit-line-clamp: ${u};`;
+      C = C ? `${C} ${h}` : h;
     }
-    const C = {
+    const f = {
       "data-size": i,
       "data-weight": r,
       "data-align": n
     };
-    return l && (C["data-color"] = l), a && (C["data-truncate"] = !0, C["data-max-lines"] = d), /* @__PURE__ */ c("h3", { class: "title-widget", style: u, ...C }, t);
+    return l && (f["data-color"] = l), a && (f["data-truncate"] = !0, f["data-max-lines"] = u), /* @__PURE__ */ c("h3", { class: "title-widget", style: C, ...f }, t);
   }
 };
 U3(K, "props", {
@@ -2164,8 +2164,8 @@ let X = class extends _ {
     } = e, { style: s, dataColor: l } = B(o);
     let u = s || "";
     if (a && d > 1) {
-      const g = `-webkit-line-clamp: ${d};`;
-      u = u ? `${u} ${g}` : g;
+      const f = `-webkit-line-clamp: ${d};`;
+      u = u ? `${u} ${f}` : f;
     }
     const C = {
       "data-w-size": i,
@@ -2339,9 +2339,9 @@ let e3 = class extends _ {
       size: l,
       minWidth: u,
       minHeight: C,
-      minSize: g,
+      minSize: f,
       maxWidth: h,
-      maxHeight: f,
+      maxHeight: g,
       maxSize: v,
       aspectRatio: p,
       radius: x,
@@ -2353,9 +2353,9 @@ let e3 = class extends _ {
         size: l,
         minWidth: u,
         minHeight: C,
-        minSize: g,
+        minSize: f,
         maxWidth: h,
-        maxHeight: f,
+        maxHeight: g,
         maxSize: v,
         aspectRatio: p,
         radius: x,
@@ -2367,7 +2367,7 @@ let e3 = class extends _ {
       n ? { objectPosition: n } : void 0
     );
     let L = I(k, m);
-    !d && !s && !l && !u && !C && !g && !h && !f && !v ? L = I(L, {
+    !d && !s && !l && !u && !C && !f && !h && !g && !v ? L = I(L, {
       display: "block",
       width: "100%",
       height: "auto"
@@ -3050,8 +3050,8 @@ let M = class extends _ {
     }
     document.body.appendChild(r);
     const l = i.getBoundingClientRect(), u = r.getBoundingClientRect();
-    let C = l.top - u.height - 8 + window.scrollY, g = l.left + (l.width - u.width) / 2 + window.scrollX, h = !1;
-    C < window.scrollY + 10 && (C = l.bottom + 8 + window.scrollY, h = !0), g < 10 ? g = 10 : g + u.width > window.innerWidth - 10 && (g = window.innerWidth - u.width - 10), h && (n.style.cssText = `
+    let C = l.top - u.height - 8 + window.scrollY, f = l.left + (l.width - u.width) / 2 + window.scrollX, h = !1;
+    C < window.scrollY + 10 && (C = l.bottom + 8 + window.scrollY, h = !0), f < 10 ? f = 10 : f + u.width > window.innerWidth - 10 && (f = window.innerWidth - u.width - 10), h && (n.style.cssText = `
         position: absolute;
         top: -6px;
         bottom: auto;
@@ -3065,11 +3065,11 @@ let M = class extends _ {
         border-top: none;
         filter: drop-shadow(0 -1px 1px rgba(0, 0, 0, 0.1));
       `);
-    const v = l.left + l.width / 2 + window.scrollX - g, p = 12, x = u.width - 12, w = Math.max(
+    const v = l.left + l.width / 2 + window.scrollX - f, p = 12, x = u.width - 12, w = Math.max(
       p,
       Math.min(x, v)
     );
-    n.style.left = `${w}px`, r.style.top = `${C}px`, r.style.left = `${g}px`, e._validationTooltip = r, setTimeout(() => {
+    n.style.left = `${w}px`, r.style.top = `${C}px`, r.style.left = `${f}px`, e._validationTooltip = r, setTimeout(() => {
       M.hideValidationTooltip(e);
     }, 3e3);
     const k = () => {
@@ -4078,12 +4078,12 @@ let H = class extends _ {
       `;
     }
     let u = "";
-    const C = a + d, g = Math.ceil(C / 7), h = l.match(/<div class="day-cell"[^>]*>[\s\S]*?<\/div>/g) || [];
-    for (let p = 0; p < g; p++) {
+    const C = a + d, f = Math.ceil(C / 7), h = l.match(/<div class="day-cell"[^>]*>[\s\S]*?<\/div>/g) || [];
+    for (let p = 0; p < f; p++) {
       const x = h.slice(p * 7, (p + 1) * 7).join("");
       u += `<div class="week-row">${x}</div>`;
     }
-    const f = i.map((p) => `<div class="day-label">${p}</div>`).join("");
+    const g = i.map((p) => `<div class="day-label">${p}</div>`).join("");
     return `
       <div class="calendar">
         <button type="button" class="nav-btn prev" data-prev-month>
@@ -4097,7 +4097,7 @@ let H = class extends _ {
           </svg>
         </button>
         <p class="month-label">${t ? `${o[n]} ${r}` : `${r}年 ${String(n + 1).padStart(2, "0")}月`}</p>
-        <div class="week-row">${f}</div>
+        <div class="week-row">${g}</div>
         ${u}
       </div>
     `;
@@ -4239,15 +4239,15 @@ let H = class extends _ {
       `;
     }
     let u = "";
-    const C = a + d, g = Math.ceil(C / 7), h = l.match(/<div class="_Day_5xeql_109"[^>]*>[\s\S]*?<\/div>/g) || [];
-    for (let p = 0; p < g; p++) {
+    const C = a + d, f = Math.ceil(C / 7), h = l.match(/<div class="_Day_5xeql_109"[^>]*>[\s\S]*?<\/div>/g) || [];
+    for (let p = 0; p < f; p++) {
       const x = h.slice(p * 7, (p + 1) * 7).join("");
       u += `<div class="_Week_5xeql_100">${x}</div>`;
     }
-    const f = i.map((p) => `<div class="_DayLabel_5xeql_109">${p}</div>`).join("");
+    const g = i.map((p) => `<div class="_DayLabel_5xeql_109">${p}</div>`).join("");
     return `
       <p class="_MonthLabel_5xeql_121">${t ? `${o[n]} ${r}` : `${r}年 ${String(n + 1).padStart(2, "0")}月`}</p>
-      <div class="_Week_5xeql_100">${f}</div>
+      <div class="_Week_5xeql_100">${g}</div>
       ${u}
     `;
   }
@@ -4303,18 +4303,18 @@ let H = class extends _ {
     for (let C = 0; C < a; C++)
       l.push(/* @__PURE__ */ c("div", { class: "_Day_5xeql_109" }));
     for (let C = 1; C <= d; C++) {
-      const g = new Date(r, n, C);
-      g.setHours(0, 0, 0, 0);
-      const h = g.getTime() === s.getTime(), f = this.selectedDate && g.getTime() === this.selectedDate.getTime(), v = !this.isDateInRange(g), p = {
+      const f = new Date(r, n, C);
+      f.setHours(0, 0, 0, 0);
+      const h = f.getTime() === s.getTime(), g = this.selectedDate && f.getTime() === this.selectedDate.getTime(), v = !this.isDateInRange(f), p = {
         class: "_Day_5xeql_109"
       };
-      f && (p["data-is-selected"] = ""), l.push(
+      g && (p["data-is-selected"] = ""), l.push(
         /* @__PURE__ */ c("div", { ...p }, /* @__PURE__ */ c(
           "button",
           {
             class: "_InteractiveDay_5xeql_146",
             disabled: v,
-            onClick: () => this.handleDateSelect(g)
+            onClick: () => this.handleDateSelect(f)
           },
           C,
           h && /* @__PURE__ */ c("span", { class: "_TodayDot_5xeql_193" })
@@ -4424,8 +4424,8 @@ let H = class extends _ {
     ), /* @__PURE__ */ c(
       "span",
       {
-        ref: (g) => {
-          this.triggerRef = g;
+        ref: (f) => {
+          this.triggerRef = f;
         },
         class: "_SelectControl_tkgz5_1 _DatePicker_rqvzz_1",
         role: "button",
@@ -4850,20 +4850,20 @@ let a3 = class extends _ {
       const v = i.top !== void 0 ? i.top : i.y !== void 0 ? i.y : 4, p = i.right !== void 0 ? i.right : i.x !== void 0 ? i.x : 4, x = i.bottom !== void 0 ? i.bottom : i.y !== void 0 ? i.y : 4, w = i.left !== void 0 ? i.left : i.x !== void 0 ? i.x : 4;
       s = `${v * 0.25}rem`, l = `${p * 0.25}rem`, u = `${x * 0.25}rem`, C = `${w * 0.25}rem`, d = `${s} ${l} ${u} ${C}`;
     }
-    let g = "";
-    o && (typeof o == "string" ? g = o : g = o[r || "light"] || "");
+    let f = "";
+    o && (typeof o == "string" ? f = o : f = o[r || "light"] || "");
     const h = [];
-    h.push(`--w-box-gutter-block-start: ${s}`), h.push(`--w-box-gutter-block-end: ${u}`), h.push(`--w-box-gutter-inline-start: ${C}`), h.push(`--w-box-gutter-inline-end: ${l}`), h.push(`padding-block-start: ${s}`), h.push(`padding-block-end: ${u}`), h.push(`padding-inline-start: ${C}`), h.push(`padding-inline-end: ${l}`), g && h.push(`background: ${g}`);
-    const f = {
+    h.push(`--w-box-gutter-block-start: ${s}`), h.push(`--w-box-gutter-block-end: ${u}`), h.push(`--w-box-gutter-inline-start: ${C}`), h.push(`--w-box-gutter-inline-end: ${l}`), h.push(`padding-block-start: ${s}`), h.push(`padding-block-end: ${u}`), h.push(`padding-inline-start: ${C}`), h.push(`padding-inline-end: ${l}`), f && h.push(`background: ${f}`);
+    const g = {
       "data-w-direction": "col",
       "data-w-auto-spacing": "",
       "data-size": t
     };
-    return (n || a) && (f["data-has-actions"] = ""), /* @__PURE__ */ c(
+    return (n || a) && (g["data-has-actions"] = ""), /* @__PURE__ */ c(
       "div",
       {
         class: "_Box_fbeyu_1 _Card_1436e_1",
-        ...f,
+        ...g,
         style: h.join("; ")
       },
       e
@@ -5020,7 +5020,7 @@ let s3 = class extends _ {
           inlineEnd: "0.625rem"
         }
       }
-    }, l = `--tg-will-change: ${s.transition.willChange}; --tg-enter-opacity: ${s.transition.enter.opacity}; --tg-enter-transform: ${s.transition.enter.transform}; --tg-enter-filter: ${s.transition.enter.filter}; --tg-enter-duration: ${s.transition.enter.duration}; --tg-enter-delay: ${s.transition.enter.delay}; --tg-enter-timing-function: ${s.transition.enter.timingFunction}; --tg-exit-opacity: ${s.transition.exit.opacity}; --tg-exit-transform: ${s.transition.exit.transform}; --tg-exit-filter: ${s.transition.exit.filter}; --tg-exit-duration: ${s.transition.exit.duration}; --tg-exit-delay: ${s.transition.exit.delay}; --tg-exit-timing-function: ${s.transition.exit.timingFunction}; --tg-initial-opacity: ${s.transition.initial.opacity}; --tg-initial-transform: ${s.transition.initial.transform}; --tg-initial-filter: ${s.transition.initial.filter}; --tg-layout-enter-duration: ${s.transition.layout.enter.duration}; --tg-layout-enter-delay: ${s.transition.layout.enter.delay}; --tg-layout-enter-timing-function: ${s.transition.layout.enter.timingFunction}; --tg-layout-exit-duration: ${s.transition.layout.exit.duration}; --tg-layout-exit-delay: ${s.transition.layout.exit.delay}; --tg-layout-exit-timing-function: ${s.transition.layout.exit.timingFunction}; --tg-layout-move-duration: ${s.transition.layout.move.duration}; --tg-layout-move-delay: ${s.transition.layout.move.delay}; --tg-layout-move-timing-function: ${s.transition.layout.move.timingFunction}`, u = `gap: ${a}; align-items: ${d[i] || "center"}; --scale: ${s.scale}${r ? `; ${r}` : ""}`, C = `--w-box-gutter-block-start: ${s.box.gutter.blockStart}; --w-box-gutter-block-end: ${s.box.gutter.blockEnd}; --w-box-gutter-inline-start: ${s.box.gutter.inlineStart}; --w-box-gutter-inline-end: ${s.box.gutter.inlineEnd}; padding-block: 0.625rem; padding-inline: 0.625rem; gap: 0.75rem;`, g = `_ListViewItem_1nrdh_1 ${o ? "listviewitem-widget--clickable" : ""} ${n || ""}`.trim();
+    }, l = `--tg-will-change: ${s.transition.willChange}; --tg-enter-opacity: ${s.transition.enter.opacity}; --tg-enter-transform: ${s.transition.enter.transform}; --tg-enter-filter: ${s.transition.enter.filter}; --tg-enter-duration: ${s.transition.enter.duration}; --tg-enter-delay: ${s.transition.enter.delay}; --tg-enter-timing-function: ${s.transition.enter.timingFunction}; --tg-exit-opacity: ${s.transition.exit.opacity}; --tg-exit-transform: ${s.transition.exit.transform}; --tg-exit-filter: ${s.transition.exit.filter}; --tg-exit-duration: ${s.transition.exit.duration}; --tg-exit-delay: ${s.transition.exit.delay}; --tg-exit-timing-function: ${s.transition.exit.timingFunction}; --tg-initial-opacity: ${s.transition.initial.opacity}; --tg-initial-transform: ${s.transition.initial.transform}; --tg-initial-filter: ${s.transition.initial.filter}; --tg-layout-enter-duration: ${s.transition.layout.enter.duration}; --tg-layout-enter-delay: ${s.transition.layout.enter.delay}; --tg-layout-enter-timing-function: ${s.transition.layout.enter.timingFunction}; --tg-layout-exit-duration: ${s.transition.layout.exit.duration}; --tg-layout-exit-delay: ${s.transition.layout.exit.delay}; --tg-layout-exit-timing-function: ${s.transition.layout.exit.timingFunction}; --tg-layout-move-duration: ${s.transition.layout.move.duration}; --tg-layout-move-delay: ${s.transition.layout.move.delay}; --tg-layout-move-timing-function: ${s.transition.layout.move.timingFunction}`, u = `gap: ${a}; align-items: ${d[i] || "center"}; --scale: ${s.scale}${r ? `; ${r}` : ""}`, C = `--w-box-gutter-block-start: ${s.box.gutter.blockStart}; --w-box-gutter-block-end: ${s.box.gutter.blockEnd}; --w-box-gutter-inline-start: ${s.box.gutter.inlineStart}; --w-box-gutter-inline-end: ${s.box.gutter.inlineEnd}; padding-block: 0.625rem; padding-inline: 0.625rem; gap: 0.75rem;`, f = `_ListViewItem_1nrdh_1 ${o ? "listviewitem-widget--clickable" : ""} ${n || ""}`.trim();
     return /* @__PURE__ */ c(
       "span",
       {
@@ -5030,7 +5030,7 @@ let s3 = class extends _ {
       /* @__PURE__ */ c(
         "div",
         {
-          class: g,
+          class: f,
           "data-interactive": "",
           style: u,
           onClick: o ? this.handleClick : void 0
@@ -5233,21 +5233,21 @@ let l3 = class extends _ {
       variant: l = "outline",
       size: u = "md",
       gutterSize: C,
-      pill: g = !1
+      pill: f = !1
     } = e, h = {
       "data-variant": l,
       "data-size": u,
       "data-focused": this.isFocused ? "true" : "false"
     };
-    C && (h["data-gutter-size"] = C), g && (h["data-pill"] = !0), s && (h["data-disabled"] = !0);
-    const f = {
+    C && (h["data-gutter-size"] = C), f && (h["data-pill"] = !0), s && (h["data-disabled"] = !0);
+    const g = {
       name: t,
       type: i === "number" ? "text" : i,
       // number 类型使用 text + JS 过滤
       placeholder: a,
       disabled: s
     };
-    return o !== void 0 && (f.defaultValue = o), r && (f.required = !0), n && (f.pattern = n), d ? i === "password" ? f.autocomplete = "current-password" : i === "email" ? f.autocomplete = "email" : i === "tel" ? f.autocomplete = "tel" : i === "url" && (f.autocomplete = "url") : f.autocomplete = "off", /* @__PURE__ */ c("div", { class: "_Container_1kh2t_1", ...h }, /* @__PURE__ */ c(
+    return o !== void 0 && (g.defaultValue = o), r && (g.required = !0), n && (g.pattern = n), d ? i === "password" ? g.autocomplete = "current-password" : i === "email" ? g.autocomplete = "email" : i === "tel" ? g.autocomplete = "tel" : i === "url" && (g.autocomplete = "url") : g.autocomplete = "off", /* @__PURE__ */ c("div", { class: "_Container_1kh2t_1", ...h }, /* @__PURE__ */ c(
       "input",
       {
         ref: (v) => {
@@ -5262,7 +5262,7 @@ let l3 = class extends _ {
         onKeydown: this.handleKeyDown,
         onBeforeinput: this.handleBeforeInput,
         onPaste: this.handlePaste,
-        ...f
+        ...g
       }
     ));
   }
@@ -5723,24 +5723,24 @@ let u3 = class extends _ {
       "data-focused": this.isFocused ? "true" : "false"
     };
     s && (C["data-gutter-size"] = s), n && (C["data-disabled"] = "");
-    const g = {
+    const f = {
       name: t,
       placeholder: r,
       required: i,
       disabled: n
     };
-    o && (g.pattern = o), u || (g.rows = l);
+    o && (f.pattern = o), u || (f.rows = l);
     const { allowAutofillExtensions: h } = e;
-    return h === !1 && (g["data-lpignore"] = "true", g["data-1p-ignore"] = "true"), /* @__PURE__ */ c("div", { class: "_Container_zroze_1", ...C }, /* @__PURE__ */ c(
+    return h === !1 && (f["data-lpignore"] = "true", f["data-1p-ignore"] = "true"), /* @__PURE__ */ c("div", { class: "_Container_zroze_1", ...C }, /* @__PURE__ */ c(
       "textarea",
       {
         class: "_Textarea_zroze_177",
-        ...g,
+        ...f,
         onInput: this.handleInput,
         onFocus: this.handleFocus,
         onBlur: this.handleBlur,
-        ref: (f) => {
-          this.textareaRef = f;
+        ref: (g) => {
+          this.textareaRef = g;
         }
       }
     ));
@@ -5988,7 +5988,7 @@ let $ = class extends _ {
           validateRequiredFields: l,
           showValidationTooltip: u,
           hideAllValidationTooltips: C
-        } = r, g = (v) => {
+        } = r, f = (v) => {
           if (v.preventDefault(), C && C(e), l) {
             const w = l(e);
             if (!w.valid && w.firstInvalidElement) {
@@ -6020,7 +6020,7 @@ let $ = class extends _ {
             e.dispatchEvent(w);
           }
         };
-        e._submitHandler = g, e._submitButtonClickHandler = h, e.addEventListener("submit", g), e.querySelectorAll("button-widget").forEach((v) => {
+        e._submitHandler = f, e._submitButtonClickHandler = h, e.addEventListener("submit", f), e.querySelectorAll("button-widget").forEach((v) => {
           v.addEventListener("click", h);
         });
       } catch (s) {
@@ -6300,15 +6300,15 @@ let $ = class extends _ {
     u && (o === "text-widget" && r.editable && typeof r.editable == "object" ? l.editable = {
       ...r.editable,
       disabled: !0
-    } : o === "button-widget" || o === "clickable-widget" ? r.actionConfig?.alwaysEnabled !== !0 && l.disabled === void 0 && (l.disabled = !0) : o === "card-widget" ? l.disabled === void 0 && (l.disabled = !0) : $.DISABLEABLE_COMPONENTS.has(o) && l.disabled === void 0 && (l.disabled = !0)), o === "clickable-widget" && l.disabled === !0 && (l.disable = !0), o === "clickable-widget" && r.actionConfig?.alwaysEnabled === !0 && u && (l.disable = "force-enable"), s && Object.keys(s).length > 0 && (l.style = Object.entries(s).map(([h, f]) => `${h}: ${f}`).join("; "));
+    } : o === "button-widget" || o === "clickable-widget" ? r.actionConfig?.alwaysEnabled !== !0 && l.disabled === void 0 && (l.disabled = !0) : o === "card-widget" ? l.disabled === void 0 && (l.disabled = !0) : $.DISABLEABLE_COMPONENTS.has(o) && l.disabled === void 0 && (l.disabled = !0)), o === "clickable-widget" && l.disabled === !0 && (l.disable = !0), o === "clickable-widget" && r.actionConfig?.alwaysEnabled === !0 && u && (l.disable = "force-enable"), s && Object.keys(s).length > 0 && (l.style = Object.entries(s).map(([h, g]) => `${h}: ${g}`).join("; "));
     const C = !o.startsWith("t-");
     if (o.startsWith("t-") || C) {
       const h = {
         ...l,
         style: s
         // 保留原始的 style 对象用于后续更新
-      }, f = this.lastPropsMap.get(t) || {};
-      if ("defaultChecked" in h && h.defaultChecked !== f.defaultChecked || "type" in h && h.type !== f.type) {
+      }, g = this.lastPropsMap.get(t) || {};
+      if ("defaultChecked" in h && h.defaultChecked !== g.defaultChecked || "type" in h && h.type !== g.type) {
         const p = [t];
         "defaultChecked" in h && p.push(`checked-${h.defaultChecked}`), "type" in h && p.push(`type-${h.type}`), p.push(Date.now().toString()), l.key = p.join("-");
       }
@@ -6370,16 +6370,16 @@ let $ = class extends _ {
         }
       };
     }
-    let g = [];
-    if (a && g.push(a), d && d.length > 0) {
+    let f = [];
+    if (a && f.push(a), d && d.length > 0) {
       const h = l.disable === "force-enable" ? "force-enable" : l.disable === !0;
-      g = g.concat(
+      f = f.concat(
         d.map(
-          (f, v) => this.renderComponent(f, `${t}-${v}`, h)
+          (g, v) => this.renderComponent(g, `${t}-${v}`, h)
         )
       );
     }
-    return c(o, l, ...g);
+    return c(o, l, ...f);
   }
   render() {
     let e;
