@@ -133,12 +133,14 @@ SECRET_KEY=
 
 #### 快捷按钮建议配置（可选）
 
-通过 `SUGGESTION_CONFIGS` 可以为 Web 端对话页面配置快捷按钮，在输入框上方展示提示模板，用户点击后自动填入输入框。如果不配置该项，则不会显示快捷按钮。
+可以为 Web 端对话页面配置快捷按钮，在输入框上方展示提示模板，用户点击后自动填入输入框。不配置则不会显示快捷按钮。
 
-配置格式：
+**推荐方式**：直接编辑 `server/data/suggestions.json`（普通 JSON 文件，无引号转义问题）。未在 env 中配置 `SUGGESTION_CONFIGS` 时，服务端自动读取该文件。
 
-```bash
-SUGGESTION_CONFIGS='[
+配置格式（`server/data/suggestions.json`）：
+
+```json
+[
     {
         "GroupId": "分组唯一ID",
         "IconUrl": "分组图标URL（支持 https 远程图片）",
@@ -151,7 +153,7 @@ SUGGESTION_CONFIGS='[
             }
         ]
     }
-]'
+]
 ```
 
 交互说明：
@@ -167,7 +169,7 @@ SUGGESTION_CONFIGS='[
 
 点击后 mention 会以蓝色 chip 的形式渲染在输入框内，被引用对象必须已在当前应用中安装/挂载。
 
-> ⚠️ **格式注意**：整个值使用单引号 `'...'` 包裹，JSON 内部**不要出现半角单引号 `'`（U+0027）**。若需要在 `PromptContent` 中引出一段短语，请使用中文全角引号 `“…”` / `‘…’`，或去掉引号。否则 Docker 部署模式下 dotenv 会把内部 `'` 视为值的结束，导致 `SUGGESTION_CONFIGS` 回退为空数组、快捷按钮全部消失。
+**兼容说明**：如果同时在 `.env` 中配置了 `SUGGESTION_CONFIGS`（多行 JSON 用单引号包裹），则 **env 优先生效**、JSON 文件被忽略。仅当需要按环境覆盖默认配置时才使用 env 方式；注意 env 多行 JSON 内部不要出现半角单引号 `'`，否则 dotenv 会截断取值导致快捷按钮消失。
 
 5. 制作镜像
 
@@ -508,11 +510,15 @@ class ChatMessageApi(HTTPMethodView):
 
 ## 智能体: 快捷按钮配置
 
-在 Web 端对话页面的输入框上方，可以通过配置 `SUGGESTION_CONFIGS` 展示快捷按钮，为用户提供预设的提示模板。该功能对标智能体开发平台的"提示建议"（DescribePromptSuggestionList）能力，数据完全从配置文件读取，不依赖后端接口调用。
+在 Web 端对话页面的输入框上方，可以配置快捷按钮，为用户提供预设的提示模板。该功能对标智能体开发平台的"提示建议"（DescribePromptSuggestionList）能力，数据完全从配置文件读取，不依赖后端接口调用。
+
+**配置来源（优先级从高到低）**：
+1. `.env` 中的 `SUGGESTION_CONFIGS`（兼容旧方式，按环境覆盖时使用）
+2. `server/data/suggestions.json`（**推荐**，未在 env 配置时自动读取）
 
 ### 数据结构
 
-`SUGGESTION_CONFIGS` 是一个 JSON 数组，数组的每一项为一个分组（Group），每个分组包含一个建议列表（SuggestionList）：
+配置内容是一个 JSON 数组，数组的每一项为一个分组（Group），每个分组包含一个建议列表（SuggestionList）：
 
 ```json
 [
@@ -547,8 +553,10 @@ class ChatMessageApi(HTTPMethodView):
 
 ### 完整配置示例
 
-```bash
-SUGGESTION_CONFIGS='[
+`server/data/suggestions.json`：
+
+```json
+[
     {
         "GroupId": "group-doc",
         "IconUrl": "https://cdn.example.com/icons/doc-process.png",
@@ -578,7 +586,7 @@ SUGGESTION_CONFIGS='[
             }
         ]
     }
-]'
+]
 ```
 
 ### PromptContent 高级用法
@@ -595,13 +603,15 @@ SUGGESTION_CONFIGS='[
 
 ### 格式注意事项
 
-`SUGGESTION_CONFIGS` 在 `.env` 中使用单引号 `'...'` 包裹一段跨行 JSON。请遵守以下规则，避免解析失败：
+**推荐直接编辑 `server/data/suggestions.json`**，它是普通 JSON 文件，无特殊限制。
+
+若使用 `.env` 方式（`SUGGESTION_CONFIGS`，单引号 `'...'` 包裹跨行 JSON），请遵守以下规则，避免解析失败：
 
 1. **禁止在 JSON 内出现半角单引号 `'`（U+0027）**。若 `PromptContent` 需要引出一段短语，请使用中文全角引号 `“…”` / `‘…’`，或者不加引号。原因：Docker 部署模式下后端使用 `python-dotenv` 严格解析 `.env`，遇到内部 `'` 会立刻视为闭合引号，从而丢弃整个 `SUGGESTION_CONFIGS`，前端表现为 `GroupList` 为空、看不到任何快捷按钮。
 2. **JSON 字符串使用双引号 `"..."`**；如需在文本内出现英文双引号，请使用 `\"` 转义。
 3. **建议每个 `GroupId` / `SuggestionId` 全局唯一**，前端会用作 `key`。
 4. **`IconUrl` 必须是可公网访问的 https 链接**，建议尺寸 32×32 px。
-5. **修改 `.env` 后需要重启容器/服务**才能生效（无需重新 `pack` 镜像）。
+5. **修改 `suggestions.json` 或 `.env` 后需要重启容器/服务**才能生效；`suggestions.json` 属于镜像内容，修改后需重新 `pack`（`.env` 为挂载文件，重启即可，无需 `pack`）。
 
 ## 部署: nginx
 

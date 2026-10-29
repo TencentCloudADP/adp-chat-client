@@ -1,3 +1,19 @@
+## v0.7.1 (2026-09-18)
+
+### Feat
+
+- **chat**: Mobile adaptation for the file preview panel — full-screen overlay layout, document list shown as a drawer
+- **server**: Suggestion quick-button configs now support a local JSON file (server/data/suggestions.json); the env SUGGESTION_CONFIGS takes priority when set, otherwise the JSON file is loaded automatically, avoiding the .env multi-line JSON quoting pitfalls
+- **chat**: Upgrade tool-call display — tools grouped by category with collapsible panels; file-related tools and file cards offer a "view" action linked to file preview
+
+### Fix
+
+- **server**: Fix incompatible protocol fields after upgrading chat from v1 to v2
+
+### Optimize
+
+- **chat**: Optimize the refresh interaction of the channel binding status list
+
 ## v0.7.0 (2026-09-01)
 
 ### Feat

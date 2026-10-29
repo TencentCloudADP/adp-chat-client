@@ -36,8 +36,8 @@ const emit = defineEmits<{
     (e: 'copy-error'): void;
 }>();
 
-/** 注入上层提供的文件预览方法 */
-const viewFile = inject<(filePath: string) => void>('viewFile');
+/** 注入上层提供的文件预览方法（对齐 webim：传 { name, url } 对象） */
+const viewFile = inject<(info: { name: string; url: string }) => void>('viewFile');
 
 /** 注入移动端标识 */
 const isMobile = inject<Ref<boolean>>('isMobile', ref(false));
@@ -45,59 +45,122 @@ const isMobile = inject<Ref<boolean>>('isMobile', ref(false));
 /** 工具名称 */
 const toolName = computed(() => props.msg.ExtraInfo?.ToolName || '');
 
+/**
+ * 工具注册表（对齐 webim tool-renderers/index.js 的 toolRegistry）
+ * 大小写不敏感：后端可能下发 `Agent` / `WebSearch` 等首字母大写形式
+ */
+interface ToolRegEntry {
+    category: 'file' | 'search' | 'fetch' | 'execute' | 'skill' | 'plans' | 'default';
+    icon: string;
+}
+const toolRegistry: Record<string, ToolRegEntry> = {
+    // 文件操作类
+    read: { category: 'file', icon: 'basic_password_on_line' },
+    write: { category: 'file', icon: 'basic_file_line' },
+    edit: { category: 'file', icon: 'basic_edit_line' },
+    glob: { category: 'file', icon: 'basic_scan_line' },
+    grep: { category: 'file', icon: 'basic_search_line' },
+    // 搜索类
+    websearch: { category: 'search', icon: 'basic_url_line' },
+    web_search: { category: 'search', icon: 'basic_url_line' },
+    // 网页抓取类
+    webfetch: { category: 'fetch', icon: 'basic_url_line' },
+    web_fetch: { category: 'fetch', icon: 'basic_url_line' },
+    // 执行类（V2 线性图标）
+    bash: { category: 'execute', icon: 'base_server_line' },
+    // 技能/工具调用类
+    skill: { category: 'skill', icon: 'basic_bulb_line' },
+    skills: { category: 'skill', icon: 'basic_bulb_line' },
+    agent: { category: 'skill', icon: 'basic_robot_line' },
+    // 任务管理类
+    todowrite: { category: 'plans', icon: 'basic_quick_doc_line' },
+    todoread: { category: 'plans', icon: 'basic_questionaire_line' },
+};
+
+/** 大小写不敏感取注册表条目（对齐 webim _getToolReg） */
+function getToolReg(name: string): ToolRegEntry | undefined {
+    if (!name) return undefined;
+    return toolRegistry[name] || toolRegistry[name.toLowerCase()];
+}
+
 /** 操作名（如 "读取文件"、"搜索"） */
 const operationLabel = computed(() => props.msg.Name || '');
 
 /** 操作标题（如文件路径、搜索关键词、命令文本） */
 const operationTitle = computed(() => props.msg.Title || '');
 
-/** 工具分类 */
+/** 工具分类（对齐 webim getToolCategory：未注册工具兜底为 default） */
 const toolCategory = computed(() => {
-    const name = toolName.value;
-    const fileTools = ['read', 'write', 'edit', 'glob', 'grep'];
-    const searchTools = ['websearch', 'web_search'];
-    const executeTools = ['bash'];
-    const fetchTools = ['webfetch', 'web_fetch'];
-    if (fileTools.includes(name)) return 'file';
-    if (searchTools.includes(name)) return 'search';
-    if (executeTools.includes(name)) return 'execute';
-    if (fetchTools.includes(name)) return 'fetch';
-    return 'default';
+    return getToolReg(toolName.value)?.category || 'default';
 });
 
-/** 是否为可查看的文件操作（有文件路径且完成状态） */
-const isViewableFile = computed(() => {
-    return toolCategory.value === 'file' && !!operationTitle.value && isDone.value && !!viewFile;
+/**
+ * Contents 中是否存在 File 类型内容（对齐 webim ToolFileOperation.hasFileContent）
+ * 查看按钮的前置条件：必须有真实的文件数据，而不只是 Title
+ */
+const hasFileContent = computed(() => {
+    return (props.msg.Contents || []).some(c => c.File);
 });
-
-/** 工具图标：特定工具有对应 v-icon，通用/技能使用 PNG 图片 */
-const iconMap: Record<string, { type: 'icon'; name: string } | { type: 'img'; src: string }> = {
-    read: { type: 'icon', name: 'basic_password_on_line' },
-    write: { type: 'icon', name: 'basic_file_line' },
-    edit: { type: 'icon', name: 'basic_edit_line' },
-    glob: { type: 'icon', name: 'basic_scan_line' },
-    grep: { type: 'icon', name: 'basic_search_line' },
-    websearch: { type: 'icon', name: 'basic_url_line' },
-    web_search: { type: 'icon', name: 'basic_url_line' },
-    webfetch: { type: 'icon', name: 'basic_url_line' },
-    web_fetch: { type: 'icon', name: 'basic_url_line' },
-    bash: { type: 'icon', name: 'base_server_fill' },
-    skill: { type: 'img', src: toolSkillsIcon },
-    skills: { type: 'img', src: toolSkillsIcon },
-};
-
-const toolIconConfig = computed(() => {
-    return iconMap[toolName.value] || { type: 'img' as const, src: toolDefaultIcon };
-});
-
-const isImgIcon = computed(() => toolIconConfig.value.type === 'img');
-const iconName = computed(() => (toolIconConfig.value as { name: string }).name || '');
-const iconSrc = computed(() => (toolIconConfig.value as { src: string }).src || '');
 
 /** 状态 */
 const isProcessing = computed(() => props.msg.Status === 'processing');
 const isError = computed(() => props.msg.Status === 'error' || props.msg.Status === 'failed');
 const isDone = computed(() => props.msg.Status === 'done' || props.msg.Status === 'success');
+
+/**
+ * 是否运行中（对齐 webim toolBaseMixin.isRunning：排除所有终态）
+ * 与 isProcessing 的区别：未知状态（如空）也视为运行中
+ */
+const isRunning = computed(() => {
+    const status = props.msg.Status;
+    return status !== 'success' && status !== 'done' && status !== 'error' && status !== 'failed';
+});
+
+/**
+ * 查看按钮显示规则（对齐 webim ToolFileOperation.showViewAction）：
+ * - Contents 中必须有 File 类型内容（真实文件数据，非仅 Title）
+ * - 已结束（done/success）或错误（error/failed）时显示 —— 错误也能查看产物
+ * - 需要上层注入 viewFile 方法
+ */
+const showViewAction = computed(() => {
+    return hasFileContent.value && (!isRunning.value || isError.value) && !!viewFile;
+});
+
+/**
+ * 变更状态文案（对齐 webim ToolFileOperation.changeTypeLabel）：
+ * edit→已修改、write→已新建、delete→已删除
+ * 仅在已结束且非错误时展示，避免运行中/失败态出现不准确的状态
+ */
+const changeTypeLabel = computed(() => {
+    if (isRunning.value || isError.value) return '';
+    const name = toolName.value.toLowerCase();
+    if (name === 'edit') return i18n.value.fileModified;
+    if (name === 'write') return i18n.value.fileCreated;
+    if (name === 'delete_file' || name === 'delete') return i18n.value.fileDeleted;
+    return '';
+});
+
+/**
+ * 错误提示文案（对齐 webim toolBaseMixin.errorTipText）：
+ * bash → 执行失败；其他 → 调用失败
+ */
+const errorTipText = computed(() => {
+    return toolName.value.toLowerCase() === 'bash' ? i18n.value.execFailed : i18n.value.callFailed;
+});
+
+/** 工具图标：优先查注册表（含大小写不敏感），未注册工具用默认图标 */
+const toolIconConfig = computed(() => {
+    const reg = getToolReg(toolName.value);
+    if (reg) return { type: 'icon' as const, name: reg.icon };
+    if (toolName.value.toLowerCase() === 'skill' || toolName.value.toLowerCase() === 'skills') {
+        return { type: 'img' as const, src: toolSkillsIcon };
+    }
+    return { type: 'img' as const, src: toolDefaultIcon };
+});
+
+const isImgIcon = computed(() => toolIconConfig.value.type === 'img');
+const iconName = computed(() => (toolIconConfig.value as { name: string }).name || '');
+const iconSrc = computed(() => (toolIconConfig.value as { src: string }).src || '');
 
 /** 展开/收起状态 */
 const isExpanded = ref(false);
@@ -218,11 +281,24 @@ async function handleCopy() {
 }
 
 /**
- * 打开文件预览
+ * 打开文件预览（对齐 webim ToolFileOperation.handleView / buildFilePayload）
+ * 从 Contents 的 File 条目提取文件名 + COS URL，交给上层直接预览：
+ * - url（COS 签名地址）有值 → 上层直接用 URL 预览（不等目录树加载）
+ * - url 为空 → 上层回退路径模式
  */
 function handleViewFile() {
-    if (viewFile && operationTitle.value) {
-        viewFile(operationTitle.value);
+    if (!viewFile) return;
+    const fileContent = (props.msg.Contents || []).find(c => c.File);
+    if (fileContent?.File) {
+        const f = fileContent.File;
+        viewFile({
+            name: f.FileName || operationTitle.value,
+            url: f.FileUrl || f.Url || '',
+        });
+        return;
+    }
+    if (operationTitle.value) {
+        viewFile({ name: operationTitle.value, url: '' });
     }
 }
 
@@ -284,24 +360,26 @@ function detectLanguage(): string {
                     <!-- 两段式展开盒场景（未注册通用工具，如 askquestion）：
                          调用参数挪入展开盒 [调用工具] 段展示，标题栏不再重复，对齐 webim V2 ToolSkills -->
                     <span v-if="operationTitle && !showTwoSections" class="tool-call-item__title">{{ operationTitle }}</span>
+                    <!-- 变更状态（对齐 webim V2：已修改/已新建/已删除） -->
+                    <span v-if="changeTypeLabel" class="tool-call-item__change-type">（{{ changeTypeLabel }}）</span>
                 </span>
             </div>
             <div class="tool-call-item__header-right">
-                <!-- 错误状态图标 -->
-                <span v-if="isError" class="tool-call-item__error-badge">
-                    <CustomizedIcon remote name="basic_close_line" :showHoverBg="false" size="xs" :theme="theme" />
+                <!-- 错误状态图标（对齐 webim：hover 显示错误提示文案） -->
+                <span v-if="isError" class="tool-call-item__error-badge" :title="errorTipText">
+                    <CustomizedIcon remote name="basic_warning_line" :showHoverBg="false" size="xs" :theme="theme" />
                 </span>
                 <!-- 加载中动画 -->
                 <span v-if="isProcessing" class="tool-call-item__spinner"></span>
-                <!-- 查看按钮（文件工具完成时显示，移动端隐藏） -->
+                <!-- 查看按钮（对齐 webim 规则：有 File 内容 + 已结束或错误，移动端隐藏） -->
                 <span
-                    v-if="isViewableFile && !isProcessing && !isMobile"
+                    v-if="showViewAction && !isProcessing && !isMobile"
                     class="tool-call-item__view-btn"
                     @click.stop="handleViewFile"
                 >{{ i18n.view }}</span>
                 <!-- 复制按钮（非文件工具时显示） -->
                 <button
-                    v-if="showCopy && !isProcessing && !isViewableFile"
+                    v-if="showCopy && !isProcessing && !showViewAction"
                     type="button"
                     class="tool-call-item__copy-btn"
                     :title="i18n.copy"
@@ -461,6 +539,13 @@ function detectLanguage(): string {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* ── 变更状态（对齐 webim V2：已修改/已新建/已删除） ── */
+.tool-call-item__change-type {
+    flex-shrink: 0;
+    color: var(--td-text-color-placeholder);
+    font-family: inherit;
 }
 
 /* ── 状态指示 ── */

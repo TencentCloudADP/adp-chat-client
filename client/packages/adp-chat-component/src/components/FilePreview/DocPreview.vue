@@ -31,6 +31,11 @@ export interface DocPreviewProps {
      * 文件路径（如 /workdir/main.py），组件内部会调用 fetchFile 获取 COS 预览 URL
      */
     filePath?: string;
+    /**
+     * 直连预览 URL（对齐 webim cosFileUrl 模式）
+     * 有值时跳过 fetchFile 路径解析，直接用此 URL 初始化 SDK 预览
+     */
+    directUrl?: string;
     /** 应用 ID */
     applicationId?: string;
     /** 工作空间 ID */
@@ -68,6 +73,7 @@ import { fetchFile } from '../../service/api';
 
 const props = withDefaults(defineProps<DocPreviewProps>(), {
     filePath: '',
+    directUrl: '',
     applicationId: '',
     workspaceId: '',
     sdkUrl: 'sdk-v0.2.1.js',
@@ -172,6 +178,25 @@ async function initSDKPreview(previewUrl: string) {
  * 2. 使用 SDK 初始化文档预览
  */
 async function initPreview() {
+    // 直连模式：有 directUrl 时跳过 fetchFile，直接用 URL 初始化 SDK 预览
+    // （对齐 webim cosFileUrl：工具下发的 COS 签名地址直接可预览，无需路径解析）
+    if (props.directUrl) {
+        loading.value = true;
+        errorMsg.value = '';
+        try {
+            currentLoadingText.value = props.loadingPreviewText;
+            await initSDKPreview(props.directUrl);
+            loading.value = false;
+        } catch (error) {
+            loading.value = false;
+            const err = error as Error;
+            errorMsg.value = err.message || props.previewFailedText;
+            emit('error', err);
+        }
+        return;
+    }
+
+    // 路径模式：fetchFile 获取 COS 预览 URL
     if (!props.filePath || !props.applicationId || !props.workspaceId) return;
 
     loading.value = true;
@@ -250,6 +275,16 @@ defineExpose({
 });
 
 // ========== 生命周期 ==========
+
+watch(
+    () => props.directUrl,
+    (newUrl, oldUrl) => {
+        if (newUrl && newUrl !== oldUrl) {
+            destroyPreview();
+            initPreview();
+        }
+    }
+);
 
 watch(
     () => props.filePath,

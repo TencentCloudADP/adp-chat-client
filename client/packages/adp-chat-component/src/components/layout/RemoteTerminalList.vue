@@ -11,7 +11,7 @@
     task-group 用法与 fetchChannelList / handleChannelSetting 行为
 -->
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import { computed, ref, watch, onMounted } from 'vue';
 import CustomizedIcon from '../CustomizedIcon.vue';
 import ChannelSettingsDialog from '../Channel/ChannelSettingsDialog.vue';
 import type { ThemeProps } from '../../model/type';
@@ -187,6 +187,23 @@ const displayItems = computed<RemoteTerminalItem[]>(() => {
  * 仅当 useInternalFetch=true 且 channelSettingAppId 存在时执行。
  * 只展示已连接成功的渠道（connectStatus === SUCCESS），对齐 webim 的 terminalFieldMap 行为。
  */
+/**
+ * 将渠道列表转换为远程终端列表项（只展示已连接成功的渠道）
+ */
+const toTerminalItems = (channelList: ChannelItem[]): RemoteTerminalItem[] =>
+    channelList
+        .filter((ch: ChannelItem) => ch.connectStatus === ClawChannelStatus.SUCCESS)
+        .map((ch: ChannelItem) => {
+            const iconUrl = CHANNEL_ICON_MAP[ch.channelType] || '';
+            return {
+                id: String(ch.channelId),
+                label: getChannelDisplayLabel(ch.channelType),
+                icon: iconUrl,
+                iconRemote: false,  // 使用本地图片，非 iconfont
+                raw: { ...ch, channelType: ch.channelType },
+            } as RemoteTerminalItem;
+        });
+
 const fetchList = async () => {
     if (!props.useInternalFetch) return;
     if (!props.channelSettingAppId) return;
@@ -197,18 +214,7 @@ const fetchList = async () => {
             { applicationId: props.channelSettingAppId, pageSize: 100, agentId: props.channelSettingAgentId || undefined },
         );
         // 只展示已连接的渠道
-        const items: RemoteTerminalItem[] = res.channelList
-            .filter((ch: ChannelItem) => ch.connectStatus === ClawChannelStatus.SUCCESS)
-            .map((ch: ChannelItem) => {
-                const iconUrl = CHANNEL_ICON_MAP[ch.channelType] || '';
-                return {
-                    id: String(ch.channelId),
-                    label: getChannelDisplayLabel(ch.channelType),
-                    icon: iconUrl,
-                    iconRemote: false,  // 使用本地图片，非 iconfont
-                    raw: { ...ch, channelType: ch.channelType },
-                } as RemoteTerminalItem;
-            });
+        const items = toTerminalItems(res.channelList);
         internalList.value = items;
         emit('loaded', items);
     } catch (err) {
@@ -234,23 +240,15 @@ const fetchListWithAgentGuard = async () => {
 };
 
 /**
- * 绑定成功后的延迟刷新：
- * 后端"新增/更新渠道"接口返回成功时，数据尚未完全同步到查询接口
- * （典型征兆：立即拉 DescribeChannelList 会返回带重复条目的脏数据）。
- * 因此这里加 1s 延迟兜底；同时用 refreshTimer 做防抖，避免用户快速连续绑定 /
- * ChannelSettingsDialog 多次 emit('refreshed') 时产生并发拉取。
+ * 渠道设置弹窗刷新回调：直接复用弹窗已拉取的 DescribeChannelList 数据
+ * 更新本地列表（两边共享同一次请求结果），不再重复发请求。
+ * 轮询期间的多次回调也只是覆盖同一份最新数据，无并发问题。
  */
-const REFRESH_DELAY_AFTER_BIND = 1000;
-let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-
-const refreshAfterBind = () => {
-    if (refreshTimer) {
-        clearTimeout(refreshTimer);
-    }
-    refreshTimer = setTimeout(() => {
-        refreshTimer = null;
-        fetchListWithAgentGuard();
-    }, REFRESH_DELAY_AFTER_BIND);
+const handleRefreshedFromDialog = (channelList: ChannelItem[]) => {
+    if (!props.useInternalFetch) return;
+    const items = toTerminalItems(channelList);
+    internalList.value = items;
+    emit('loaded', items);
 };
 
 // 首次挂载 + channelSettingAppId 变化时自动拉取
@@ -258,12 +256,6 @@ onMounted(() => {
     if (props.useInternalFetch && props.channelSettingAppId) fetchListWithAgentGuard();
 });
 
-onBeforeUnmount(() => {
-    if (refreshTimer) {
-        clearTimeout(refreshTimer);
-        refreshTimer = null;
-    }
-});
 watch(
     () => [props.useInternalFetch, props.channelSettingAppId, props.channelSettingAgentId],
     ([enabledNew], [enabledOld]) => {
@@ -396,7 +388,7 @@ defineExpose({
         :i18n="channelSettingsI18n"
         :language="language"
         :theme="theme"
-        @refreshed="refreshAfterBind"
+        @refreshed="handleRefreshedFromDialog"
     />
 </template>
 

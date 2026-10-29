@@ -147,10 +147,27 @@ const getChannelIcon = (channelType: number): string => {
 /**
  * 获取配置状态显示文本
  */
-const getStatusText = (connectStatus: ClawChannelStatus): string => {
-    if (connectStatus === ClawChannelStatus.SUCCESS) return mergedI18n.value.statusConfigured;
-    if (connectStatus === ClawChannelStatus.FAIL) return mergedI18n.value.statusInvalid;
+const getStatusText = (row: ChannelRow): string => {
+    if (isConnecting(row)) return mergedI18n.value.statusConnecting;
+    if (row.connectStatus === ClawChannelStatus.SUCCESS) return mergedI18n.value.statusConfigured;
+    if (row.connectStatus === ClawChannelStatus.FAIL) return mergedI18n.value.statusInvalid;
     return mergedI18n.value.statusUnconfigured;
+};
+
+/**
+ * 预览开关：临时强制所有行固定显示"连接中"转圈以查看样式，验收后改回 false 即恢复真实判定。
+ */
+const FORCE_CONNECTING_PREVIEW = false;
+
+/**
+ * 是否"连接中"：建连中（ConnectStatus=INIT）且已确认提交——
+ * 企微：WecomRobot 存在（已提交凭证）；微信 ClawBot：QrcodeStatus=confirmed（已扫码确认）。
+ * 2（SUCCESS）→ 已配置，3（FAIL）→ 连接失败，均保持原有状态展示。
+ */
+const isConnecting = (row: ChannelRow): boolean => {
+    if (FORCE_CONNECTING_PREVIEW) return true;
+    if (row.connectStatus !== ClawChannelStatus.INIT) return false;
+    return !!row.raw?.wecomRobot || row.raw?.qrcodeStatus === 'confirmed';
 };
 
 /**
@@ -212,10 +229,12 @@ const channelRows = computed<ChannelRow[]>(() => {
 
 /**
  * 刷新渠道列表
+ * @param silent 静默刷新：不切换 loading（轮询期间使用），
+ *   避免表格 v-if/v-else 反复销毁重建造成"弹窗跟着刷新"的闪烁观感
  */
-const refreshList = async () => {
+const refreshList = async (silent = false) => {
     if (!props.applicationId) return;
-    loading.value = true;
+    if (!silent) loading.value = true;
     try {
         const res = await describeChannelList(
             { applicationId: props.applicationId, pageSize: 100, agentId: props.agentId || undefined },
@@ -227,7 +246,7 @@ const refreshList = async () => {
     } catch (err) {
         emit('loadError', err);
     } finally {
-        loading.value = false;
+        if (!silent) loading.value = false;
     }
 };
 
@@ -302,17 +321,28 @@ const handleConfigSubmitted = async () => {
  * 刷新并轮询等待渠道连接状态落定（对齐 webim 轮询）。
  * 绑定/重配后后端异步建连，ConnectStatus 可能仍为 INIT，故立即刷新后再轮询若干次。
  */
+/**
+ * 轮询最大轮数：绑定提交后等待渠道建连落定的轮询上限（每轮间隔 3s，最多约 30s）
+ */
+const POLLING_MAX_ROUNDS = 10;
+
 const refreshListWithPolling = async () => {
-    await refreshList();
-    for (let i = 0; i < 5; i++) {
+    // 绑定提交后的所有刷新均为静默更新（只更新列表状态，不闪 loading），
+    // 表格原地刷新数据，避免弹窗闪烁；打开弹窗等主动场景仍保留 loading
+    await refreshList(true);
+    for (let i = 0; i < POLLING_MAX_ROUNDS; i++) {
+        // 只对"建连中（INIT）且已确认提交"的渠道轮询等待落定——
+        // 企微：WecomRobot 存在；微信：QrcodeStatus=confirmed；
+        // 未配置（UNSPECIFIED）或等待扫码阶段的渠道不参与轮询，避免跑满 5 轮
         const pending = rawChannelList.value.some(
-            (ch) => ch.connectStatus !== ClawChannelStatus.SUCCESS
-                && ch.connectStatus !== ClawChannelStatus.FAIL,
+            (ch) => ch.connectStatus === ClawChannelStatus.INIT
+                && (!!ch.wecomRobot || ch.qrcodeStatus === 'confirmed'),
         );
         if (!pending) break;
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+        await new Promise((resolve) => setTimeout(resolve, 3000));
         if (!props.modelValue) break;
-        await refreshList();
+        // 轮询静默刷新：不闪 loading，表格原地更新
+        await refreshList(true);
     }
 };
 
@@ -332,7 +362,8 @@ const handleClearConfirm = async (row: ChannelRow) => {
             apiConfig.value.deleteChannelApi,
         );
         MessagePlugin.success(mergedI18n.value.clearSuccess);
-        await refreshList();
+        // 静默刷新：清除成功用 MessagePlugin 提示即可，列表原地更新不闪 loading
+        await refreshList(true);
     } catch (err) {
         MessagePlugin.error(mergedI18n.value.clearFailed);
     } finally {
@@ -412,8 +443,10 @@ const getStatusDotClass = (connectStatus: ClawChannelStatus) => {
                 <!-- 配置状态列 -->
                 <template #connectStatus="{ row }">
                     <div class="csd-status-cell">
-                        <span class="csd-status-dot" :class="getStatusDotClass(row.connectStatus)"></span>
-                        <span class="csd-status-text">{{ getStatusText(row.connectStatus) }}</span>
+                        <!-- 连接中：转圈 loading（无状态点） -->
+                        <span v-if="isConnecting(row)" class="csd-status-spinner"></span>
+                        <span v-else class="csd-status-dot" :class="getStatusDotClass(row.connectStatus)"></span>
+                        <span class="csd-status-text">{{ getStatusText(row) }}</span>
                     </div>
                 </template>
 
@@ -591,6 +624,21 @@ const getStatusDotClass = (connectStatus: ClawChannelStatus) => {
 .csd-status-dot.dot--unspecified { background: rgba(1, 11, 50, 0.26); }
 .csd-status-dot.dot--success { background: #34c759; }
 .csd-status-dot.dot--fail { background: #e54545; }
+
+/* 连接中：转圈（复用项目内 border 转圈 loading 样式的小号版） */
+.csd-status-spinner {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--td-brand-color-light, #bbd3fb);
+    border-top-color: var(--td-brand-color, #0052d9);
+    border-radius: var(--td-radius-circle);
+    animation: csd-status-spin 0.8s linear infinite;
+    flex-shrink: 0;
+}
+
+@keyframes csd-status-spin {
+    to { transform: rotate(360deg); }
+}
 
 .csd-status-text {
     font-size: 13px;

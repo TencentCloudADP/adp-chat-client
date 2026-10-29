@@ -1,5 +1,8 @@
+import json
 import logging
-from pydantic import Field, PositiveInt
+from pathlib import Path
+
+from pydantic import Field, PositiveInt, model_validator
 from pydantic_settings import SettingsConfigDict
 
 from .redis_config import RedisConfig
@@ -40,7 +43,8 @@ class TAgenticConfig(
 
     SUGGESTION_CONFIGS: list[dict] = Field(
         description="prompt suggestion configs for assist quick buttons, "
-            "each item is a group with IconUrl, Name and SuggestionList",
+            "each item is a group with IconUrl, Name and SuggestionList. "
+            "If not set via env, falls back to data/suggestions.json",
         default=[],
     )
 
@@ -51,6 +55,36 @@ class TAgenticConfig(
         default="",
     )
 
+    @model_validator(mode='after')
+    def _load_suggestion_configs_fallback(self):
+        """SUGGESTION_CONFIGS 兼容加载：env 配置优先；未配置时从本地 JSON 文件读取。
+
+        JSON 文件路径：server/data/suggestions.json（数据文件目录，与本配置模块分离），
+        内容为分组数组（GroupList 结构），避免 .env 多行 JSON 的引号转义问题。
+        """
+        if not self.SUGGESTION_CONFIGS:
+            self.SUGGESTION_CONFIGS = self._load_suggestions_from_file()
+        return self
+
+    @staticmethod
+    def _load_suggestions_from_file() -> list[dict]:
+        path = Path(__file__).parent.parent / 'data' / 'suggestions.json'
+        try:
+            if not path.exists():
+                logging.getLogger(__name__).info(
+                    '[suggestion] %s not found, SUGGESTION_CONFIGS stays empty', path)
+                return []
+            data = json.loads(path.read_text(encoding='utf-8'))
+            if not isinstance(data, list):
+                raise ValueError('root of suggestions.json must be an array')
+            logging.getLogger(__name__).info(
+                '[suggestion] loaded %d groups from %s', len(data), path)
+            return data
+        except Exception as e:  # pylint: disable=broad-except
+            logging.getLogger(__name__).warning(
+                '[suggestion] failed to load %s: %s', path, e)
+            return []
+
     ACCESS_TOKEN_EXPIRE_HOURS: PositiveInt = Field(
         description="Expiration time for access tokens in hours",
         default=24,
@@ -58,6 +92,11 @@ class TAgenticConfig(
 
     AUTO_CREATE_ACCOUNT: bool = Field(
         description="Whether to automatically create an account for new users",
+        default=False,
+    )
+
+    DEV_MODE: bool = Field(
+        description="Whether running in local dev mode (set by make dev), used for console hints",
         default=False,
     )
 

@@ -308,7 +308,18 @@ async def tc_request(
     async with aiohttp.ClientSession() as session:
         async with session.post(full_url, headers=headers, data=payload) as resp:
             try:
-                return await resp.json()
+                result = await resp.json()
+                # 记录响应中的 RequestId，便于在客户环境排查问题
+                resp_request_id = ''
+                if isinstance(result, dict):
+                    resp_data = result.get('Response', result)
+                    if isinstance(resp_data, dict):
+                        resp_request_id = resp_data.get('RequestId', '')
+                logging.info(
+                    '[tc_request] RESPONSE action=%s request_id=%s status=%s',
+                    action, resp_request_id, resp.status,
+                )
+                return result
             except aiohttp.ContentTypeError:
                 body = await resp.text()
                 logging.error(

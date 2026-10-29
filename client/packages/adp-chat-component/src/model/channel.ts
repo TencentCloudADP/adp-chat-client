@@ -88,6 +88,8 @@ export interface ChannelSettingsI18n {
     statusUnconfigured?: string;
     /** 已失效 */
     statusInvalid?: string;
+    /** 连接中（微信 ClawBot 扫码确认后建连中） */
+    statusConnecting?: string;
     /** 详情 */
     actionDetail?: string;
     /** 配置 */
@@ -223,6 +225,7 @@ export const defaultChannelSettingsI18n: Required<ChannelSettingsI18n> = {
     statusConfigured: '已配置',
     statusUnconfigured: '未配置',
     statusInvalid: '已失效',
+    statusConnecting: '连接中',
     actionDetail: '详情',
     actionConfigure: '配置',
     actionReconfigure: '重新配置',
@@ -296,6 +299,7 @@ export const defaultChannelSettingsI18nEn: Required<ChannelSettingsI18n> = {
     statusConfigured: 'Configured',
     statusUnconfigured: 'Not Configured',
     statusInvalid: 'Invalid',
+    statusConnecting: 'Connecting',
     actionDetail: 'Detail',
     actionConfigure: 'Configure',
     actionReconfigure: 'Reconfigure',

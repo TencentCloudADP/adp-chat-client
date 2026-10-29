@@ -133,12 +133,14 @@ SECRET_KEY=
 
 #### Quick Buttons Suggestion Configuration (Optional)
 
-You can configure `SUGGESTION_CONFIGS` to display quick-button prompt templates above the input box on the chat page. Users can click a suggestion to auto-fill it into the input field. If not configured, no quick buttons will be shown.
+Quick-button prompt templates can be displayed above the input box on the chat page. Users can click a suggestion to auto-fill it into the input field. If not configured, no quick buttons will be shown.
 
-Configuration format:
+**Recommended**: edit `server/data/suggestions.json` directly (a plain JSON file with no quoting pitfalls). When `SUGGESTION_CONFIGS` is not set in env, the server automatically loads that file.
 
-```bash
-SUGGESTION_CONFIGS='[
+Configuration format (`server/data/suggestions.json`):
+
+```json
+[
     {
         "GroupId": "Unique group ID",
         "IconUrl": "Group icon URL (supports https remote images)",
@@ -151,7 +153,7 @@ SUGGESTION_CONFIGS='[
             }
         ]
     }
-]'
+]
 ```
 
 Interaction:
@@ -167,7 +169,7 @@ Interaction:
 
 Mentions are rendered as colored chips inside the input box after the suggestion is filled. The referenced entity must already be installed / attached on the current agent.
 
-> ⚠️ **Format note**: The whole value is wrapped in single quotes `'...'`, so the JSON body **must not contain any ASCII single quote `'` (U+0027)**. If you need to quote a phrase inside `PromptContent`, use full-width Chinese quotes `“…”` / `‘…’`, or drop the quotes. Otherwise, in Docker deploy mode dotenv will treat the inner `'` as the closing delimiter and `SUGGESTION_CONFIGS` will silently fall back to an empty list — no quick buttons will be shown.
+**Compatibility**: if `SUGGESTION_CONFIGS` is also set in `.env` (multi-line JSON wrapped in single quotes), the **env value takes priority** and the JSON file is ignored. Only use the env way when you need per-environment overrides; note that the multi-line JSON must not contain any ASCII single quote `'`, otherwise dotenv truncates the value and the quick buttons disappear.
 
 5. Build docker image
 ```bash
@@ -451,11 +453,15 @@ class ChatMessageApi(HTTPMethodView):
 
 ## Smart Agent: Quick Buttons Configuration
 
-You can configure `SUGGESTION_CONFIGS` to display quick-button prompt templates above the input box on the Web chat page. This feature mirrors the "Prompt Suggestion" (DescribePromptSuggestionList) capability of the Agent Development Platform, reading data entirely from the configuration file without backend API calls.
+Quick-button prompt templates can be displayed above the input box on the Web chat page. This feature mirrors the "Prompt Suggestion" (DescribePromptSuggestionList) capability of the Agent Development Platform, reading data entirely from the configuration file without backend API calls.
+
+**Configuration sources (priority from high to low)**:
+1. `SUGGESTION_CONFIGS` in `.env` (legacy, for per-environment overrides)
+2. `server/data/suggestions.json` (**recommended**, loaded automatically when env is unset)
 
 ### Data Structure
 
-`SUGGESTION_CONFIGS` is a JSON array where each item is a group containing a suggestion list:
+The configuration is a JSON array where each item is a group containing a suggestion list:
 
 ```json
 [
@@ -490,8 +496,10 @@ You can configure `SUGGESTION_CONFIGS` to display quick-button prompt templates 
 
 ### Full Configuration Example
 
-```bash
-SUGGESTION_CONFIGS='[
+`server/data/suggestions.json`:
+
+```json
+[
     {
         "GroupId": "group-doc",
         "IconUrl": "https://cdn.example.com/icons/doc-process.png",
@@ -521,7 +529,7 @@ SUGGESTION_CONFIGS='[
             }
         ]
     }
-]'
+]
 ```
 
 ### Advanced usage of PromptContent
@@ -538,13 +546,15 @@ The referenced entity must already be installed / attached on the current agent,
 
 ### Format rules
 
-`SUGGESTION_CONFIGS` is a multi-line JSON value wrapped by single quotes `'...'` in `.env`. Please follow the rules below to avoid parsing failures:
+**The recommended way is editing `server/data/suggestions.json` directly** — a plain JSON file with no special restrictions.
+
+If you use the `.env` way (`SUGGESTION_CONFIGS`, a multi-line JSON value wrapped by single quotes `'...'`), follow the rules below to avoid parsing failures:
 
 1. **Do NOT put an ASCII single quote `'` (U+0027) anywhere inside the JSON body**. If you need to quote a phrase inside `PromptContent`, use full-width Chinese quotes `“…”` / `‘…’`, or drop the quotes. Reason: in Docker deploy mode the backend parses `.env` strictly with `python-dotenv`, which treats the first inner `'` as the closing delimiter, discards the whole `SUGGESTION_CONFIGS` value, and the frontend ends up with an empty `GroupList` — no quick buttons will show up.
 2. **JSON string values use double quotes `"..."`**; if you need a literal `"` inside the text, escape it as `\"`.
 3. **Every `GroupId` / `SuggestionId` should be globally unique** — the frontend uses them as `key`.
 4. **`IconUrl` must be publicly reachable via https**, recommended size 32×32 px.
-5. **Restart the container/service after editing `.env`** to pick up the new value (no need to re-`pack` the image).
+5. **Restart the container/service after editing `suggestions.json` or `.env`** to pick up the new value. `suggestions.json` is baked into the image, so changing it requires a re-`pack`; `.env` is bind-mounted, so a restart is enough.
 
 ## Deployment: nginx
 

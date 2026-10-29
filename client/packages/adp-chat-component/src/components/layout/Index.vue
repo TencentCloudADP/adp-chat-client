@@ -438,13 +438,17 @@ const closeFilePreview = () => {
 };
 
 /**
- * 打开文件预览并定位到指定路径（不展示文档列表列）
+ * 打开文件预览（对齐 webim：传 { name, url }，url 有值时直接预览，
+ * 同时目录树高亮选中该文件）
  */
-const viewFile = (filePath: string) => {
-    if (!filePath) return;
+const viewFile = (info: { name: string; url: string }) => {
+    if (!info.name && !info.url) return;
+    // 面板已打开时保持文档列表当前开关状态（树开着不强制关闭）；
+    // 面板未打开时由"查看"新打开 → 纯预览模式
+    const panelAlreadyVisible = filePreviewVisible.value;
     openFilePreview();
     nextTick(() => {
-        filePreviewLayoutRef.value?.setPreviewPath(filePath, { showDir: false });
+        filePreviewLayoutRef.value?.setPreviewFile(info, panelAlreadyVisible);
     });
 };
 
@@ -3357,6 +3361,7 @@ defineExpose({
             <FilePreviewLayout
                 ref="filePreviewLayoutRef"
                 :visible="filePreviewVisible"
+                :isMobile="isMobile"
                 :conversationId="currentConversationId"
                 :applicationId="currentApplicationId"
                 :i18n="mergedFilePreviewI18n"
