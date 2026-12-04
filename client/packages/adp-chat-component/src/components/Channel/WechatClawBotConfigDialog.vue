@@ -356,14 +356,14 @@ const handleClose = () => {
 
                 <div class="wcc-footer">
                     <template v-if="errorMsg">
-                        <t-button theme="default" @click="visible = false">{{ mergedI18n.wechatClawBotClose }}</t-button>
-                        <t-button theme="primary" @click="handleRefresh">{{ mergedI18n.wechatClawBotRetry }}</t-button>
+                        <t-button theme="default" size="large" @click="visible = false">{{ mergedI18n.wechatClawBotClose }}</t-button>
+                        <t-button theme="primary" size="large" @click="handleRefresh">{{ mergedI18n.wechatClawBotRetry }}</t-button>
                     </template>
                     <template v-else-if="qrcodeStatus === QRCODE_STATUS.CONFIRMED">
-                        <t-button theme="primary" @click="handleDone">{{ mergedI18n.wechatClawBotDone }}</t-button>
+                        <t-button theme="primary" size="large" @click="handleDone">{{ mergedI18n.wechatClawBotDone }}</t-button>
                     </template>
                     <template v-else>
-                        <t-button theme="default" @click="visible = false">{{ mergedI18n.wechatClawBotCancel }}</t-button>
+                        <t-button theme="default" size="large" @click="visible = false">{{ mergedI18n.wechatClawBotCancel }}</t-button>
                     </template>
                 </div>
             </div>

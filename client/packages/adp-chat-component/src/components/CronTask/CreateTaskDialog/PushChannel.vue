@@ -119,6 +119,8 @@ interface Props {
      * 传入后渠道匹配/会话拉取严格限定到当前用户，避免误取同应用下其他用户的同名渠道。
      */
     userId?: string;
+    /** C 端 claw agent 运行态 ID（渠道列表/渠道设置按 AgentId 过滤，与远程终端渠道设置口径一致） */
+    agentId?: string;
     language?: string;
     i18n?: Partial<CronTaskI18n>;
 }
@@ -126,6 +128,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
     applicationId: '',
     userId: '',
+    agentId: '',
     language: 'zh-CN',
     i18n: () => ({}),
 });
@@ -263,6 +266,8 @@ async function ensureChannelList(force = false): Promise<void> {
             filterList: props.userId
                 ? [{ Name: 'UserId', ValueList: [props.userId], Operator: 0 }]
                 : undefined,
+            // 与远程终端渠道设置（ChannelSettingsDialog）同口径：按 AgentId 过滤
+            agentId: props.agentId || undefined,
         });
         channelList.value = list || [];
         channelListLoaded.value = true;
@@ -504,10 +509,18 @@ defineExpose({ validate, getFormData, setFormData, resetForm, reloadChannels });
 .cron-push-channel__radio-group {
     display: flex;
     align-items: center;
-    /* 5 个渠道选项单行放下：缩小间距、禁止换行 */
-    gap: var(--td-size-4);
+    /* 5 个渠道选项单行放下且不超出弹窗：缩小间距、禁止换行、压缩 radio 默认右侧外边距 */
+    gap: var(--td-size-2);
     flex-wrap: nowrap;
     white-space: nowrap;
+}
+
+.cron-push-channel__radio-group :deep(.t-radio) {
+    margin-right: 0;
+}
+
+.cron-push-channel__radio-group :deep(.t-radio__label) {
+    margin-left: var(--td-size-2);
 }
 
 .cron-push-channel__loading {

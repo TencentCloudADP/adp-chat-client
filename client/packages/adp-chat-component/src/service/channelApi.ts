@@ -245,6 +245,23 @@ export function buildChannelUserId(accountId: string): string {
     return id ? `chatclient_${id}` : '';
 }
 
+/**
+ * 递归去除对象/数组中所有字符串值的前后空白符（渠道凭证等参数防御性处理）。
+ * 仅处理字符串值，键名与非字符串类型保持不变。
+ */
+function trimSpecStrings<T>(value: T): T {
+    if (typeof value === 'string') return value.trim() as T;
+    if (Array.isArray(value)) return value.map((item) => trimSpecStrings(item)) as T;
+    if (value && typeof value === 'object') {
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+            out[k] = trimSpecStrings(v);
+        }
+        return out as T;
+    }
+    return value;
+}
+
 /** 将原始渠道数据标准化为 ChannelItem */
 function normalizeChannelItem(raw: ChannelRawItem): ChannelItem {
     const spec = raw.Spec || {};
@@ -351,7 +368,8 @@ export async function createChannel(
         params.applicationId,
         {
             AppId: params.applicationId,
-            Spec: spec,
+            // 统一去除字符串参数前后空白符（如手动粘贴的凭证带空格）
+            Spec: trimSpecStrings(spec),
         },
     );
     return {
@@ -414,7 +432,8 @@ export async function modifyChannel(
             AppId: params.applicationId,
             ChannelId: params.channelId,
             Scene: ChannelScene.C_END,
-            Spec: spec,
+            // 统一去除字符串参数前后空白符（与 createChannel 一致）
+            Spec: trimSpecStrings(spec),
             UpdateMask: maskPaths.length > 0 ? { Paths: maskPaths } : undefined,
         },
     );

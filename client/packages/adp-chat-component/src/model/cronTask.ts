@@ -345,6 +345,8 @@ export interface CronTaskI18n {
     pushWecomBot?: string;
     pushDingTalk?: string;
     pushLark?: string;
+    /** 未配置渠道选项旁设置图标的悬浮提示（对齐 webim channelSettingTip） */
+    channelSettingTip?: string;
     webhookUrlLabel?: string;
     webhookUrlPlaceholder?: string;
     modelLabel?: string;
@@ -474,6 +476,7 @@ export const defaultCronTaskI18n: Required<CronTaskI18n> = {
     pushWecomBot: '企微机器人',
     pushDingTalk: '钉钉机器人',
     pushLark: '飞书机器人',
+    channelSettingTip: '渠道设置',
     webhookUrlLabel: 'Webhook 地址',
     webhookUrlPlaceholder: '请输入企微机器人 Webhook URL',
     modelLabel: '模型',
@@ -584,6 +587,7 @@ export const defaultCronTaskI18nEn: Required<CronTaskI18n> = {
     pushWecomBot: 'WeCom Bot',
     pushDingTalk: 'DingTalk',
     pushLark: 'Lark Bot',
+    channelSettingTip: 'Channel Settings',
     webhookUrlLabel: 'Webhook URL',
     webhookUrlPlaceholder: 'Enter WeCom bot webhook URL',
     modelLabel: 'Model',

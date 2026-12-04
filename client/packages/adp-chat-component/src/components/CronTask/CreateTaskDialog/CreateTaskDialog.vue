@@ -49,6 +49,7 @@
                     ref="pushChannelRef"
                     :application-id="applicationId"
                     :user-id="userId"
+                    :agent-id="agentId"
                     :language="language"
                     :i18n="i18n"
                     @change="scrollBodyToBottom"
@@ -62,16 +63,17 @@
         </div>
 
         <div class="cron-create-task-dialog__footer">
-            <t-button theme="default" :disabled="confirmLoading" @click="handleClose">
-                {{ i18n.cancel }}
-            </t-button>
             <t-button
                 theme="primary"
+                size="large"
                 :loading="confirmLoading"
                 :disabled="detailLoading"
                 @click="handleConfirm"
             >
                 {{ i18n.confirm }}
+            </t-button>
+            <t-button theme="default" size="large" :disabled="confirmLoading" @click="handleClose">
+                {{ i18n.cancel }}
             </t-button>
         </div>
     </t-dialog>
@@ -125,6 +127,8 @@ interface Props {
     scope?: number;
     /** C 端访客 ID，scope=USER 时必填 */
     userId?: string;
+    /** C 端 claw agent 运行态 ID（推送渠道/渠道设置按 AgentId 过滤，与远程终端渠道设置口径一致） */
+    agentId?: string;
     language?: string;
     i18n?: Partial<CronTaskI18n>;
 }
@@ -135,6 +139,7 @@ const props = withDefaults(defineProps<Props>(), {
     spaceId: '',
     scope: AppTriggerScope.USER,
     userId: '',
+    agentId: '',
     language: 'zh-CN',
     i18n: () => ({}),
 });
@@ -585,10 +590,9 @@ defineExpose({ resetForm, fillFormWithTask });
 
 .cron-create-task-dialog__footer {
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
     gap: var(--td-size-4);
     padding-top: var(--td-size-5);
-    border-top: 1px solid var(--td-component-border);
     margin-top: var(--td-size-5);
 }
 </style>
