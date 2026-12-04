@@ -14,6 +14,8 @@ import {
 
 import wecomIcon from '../assets/wecom_icon.png';
 import wechatIcon from '../assets/wechat_icon.png';
+import dingtalkIcon from '../assets/dingtalk_icon.png';
+import larkIcon from '../assets/lark_icon.png';
 
 // 重导出服务层类型，方便组件集中引入
 export { ClawChannelStatus, ChannelType };
@@ -27,24 +29,44 @@ export type { ChannelItem };
 export const CHANNEL_WECOM_ROBOT_KEY = 'wecom_robot_ws' as const;
 /** 微信 ClawBot */
 export const CHANNEL_WECHAT_CLAWBOT_KEY = 'wechat_clawbot' as const;
+/** 钉钉智能机器人 */
+export const CHANNEL_DINGTALK_KEY = 'dingtalk' as const;
+/** 飞书智能机器人 */
+export const CHANNEL_LARK_KEY = 'lark' as const;
 
-/** C 端支持的渠道类型列表（与 webim 对齐） */
+/** C 端支持的渠道类型列表（展示顺序：企微、微信、钉钉、飞书） */
 export const SUPPORTED_CHANNEL_TYPES = [
     ChannelType.WECOM_ROBOT_WS,   // 10014
     ChannelType.WECHAT_CLAWBOT,   // 10015
+    ChannelType.DINGTALK,         // 10013
+    ChannelType.LARK,             // 10016
 ] as const;
 
 /** 渠道类型 → 图标图片资源映射（与 webim 对齐，使用图片而非 iconfont） */
 export const CHANNEL_ICON_MAP: Record<number, string> = {
     [ChannelType.WECOM_ROBOT_WS]: wecomIcon,
+    [ChannelType.DINGTALK]: dingtalkIcon,
+    [ChannelType.LARK]: larkIcon,
     [ChannelType.WECHAT_CLAWBOT]: wechatIcon,
 };
 
 /** 渠道类型 → 显示名称 key 映射 */
 export const CHANNEL_NAME_KEYS: Record<number, string> = {
     [ChannelType.WECOM_ROBOT_WS]: 'channelNameWecomRobot',
+    [ChannelType.DINGTALK]: 'channelNameDingTalk',
+    [ChannelType.LARK]: 'channelNameLark',
     [ChannelType.WECHAT_CLAWBOT]: 'channelNameWechatClawBot',
 };
+
+/**
+ * 凭证类渠道（AppKey/AppSecret 或 BotId/Secret 表单配置，非扫码）：
+ * 用于「详情」入口展示、连接中状态判定等场景（对齐 portal isCredentialChannel）
+ */
+export const CREDENTIAL_CHANNEL_TYPES: readonly number[] = [
+    ChannelType.WECOM_ROBOT_WS,
+    ChannelType.DINGTALK,
+    ChannelType.LARK,
+];
 
 // ============================================================
 // 弹窗展示用的渠道行数据
@@ -110,6 +132,10 @@ export interface ChannelSettingsI18n {
     channelNameWecomRobot?: string;
     /** 渠道类型名称 - 微信 ClawBot */
     channelNameWechatClawBot?: string;
+    /** 渠道类型名称 - 钉钉智能机器人 */
+    channelNameDingTalk?: string;
+    /** 渠道类型名称 - 飞书智能机器人 */
+    channelNameLark?: string;
     /** 加载中 */
     loading?: string;
     /** 详情弹窗标题后缀（对齐 webim："{渠道名} 渠道配置"） */
@@ -120,6 +146,14 @@ export interface ChannelSettingsI18n {
     detailSecretLabel?: string;
     /** 详情：iLink 账号 ID 字段标签（微信 ClawBot） */
     detailIlinkIdLabel?: string;
+    /** 钉钉凭证字段标签：Client ID（配置与详情弹窗共用） */
+    dingTalkClientIdLabel?: string;
+    /** 钉钉凭证字段标签：Client Secret（配置与详情弹窗共用） */
+    dingTalkClientSecretLabel?: string;
+    /** 飞书凭证字段标签：App ID（配置与详情弹窗共用） */
+    larkAppIdLabel?: string;
+    /** 飞书凭证字段标签：App Secret（配置与详情弹窗共用） */
+    larkAppSecretLabel?: string;
     /** 详情：空值占位文案 */
     detailEmptyValue?: string;
     /** 详情：关闭按钮文案（知道了） */
@@ -158,6 +192,24 @@ export interface ChannelSettingsI18n {
     wecomBotSdkLoadFailed?: string;
     /** 企微机器人配置：SDK 授权失败提示（引导手动填写） */
     wecomBotSdkAuthFailed?: string;
+
+    // ---- 通用机器人凭证配置弹窗（钉钉 10013 / 飞书 10016） ----
+    /** 凭证弹窗：新建标题（占位 {name} 为渠道名） */
+    botCredentialDialogTitleCreate?: string;
+    /** 凭证弹窗：重新配置标题（占位 {name} 为渠道名） */
+    botCredentialDialogTitleModify?: string;
+    /** 凭证弹窗：输入框 placeholder */
+    botCredentialInputPlaceholder?: string;
+    /** 凭证弹窗：必填校验（占位 {label} 为字段标签） */
+    botCredentialRequired?: string;
+    /** 凭证弹窗：确定按钮 */
+    botCredentialConfirm?: string;
+    /** 凭证弹窗：创建成功提示 */
+    botCredentialCreateSuccess?: string;
+    /** 凭证弹窗：修改成功提示 */
+    botCredentialModifySuccess?: string;
+    /** 凭证弹窗：默认失败提示 */
+    botCredentialConfigFailed?: string;
 
     // ---- 渠道设置弹窗：清除操作 ----
     /** 清除成功 toast */
@@ -236,11 +288,17 @@ export const defaultChannelSettingsI18n: Required<ChannelSettingsI18n> = {
     cancel: '取消',
     channelNameWecomRobot: '企微智能机器人',
     channelNameWechatClawBot: '微信',
+    channelNameDingTalk: '钉钉机器人',
+    channelNameLark: '飞书机器人',
     loading: '加载中...',
     detailTitleSuffix: '渠道配置',
     detailBotIdLabel: 'Bot ID',
     detailSecretLabel: 'Secret',
     detailIlinkIdLabel: 'iLink 账号 ID',
+    dingTalkClientIdLabel: 'Client ID',
+    dingTalkClientSecretLabel: 'Client Secret',
+    larkAppIdLabel: 'App ID',
+    larkAppSecretLabel: 'App Secret',
     detailEmptyValue: '暂无',
     detailGotIt: '知道了',
 
@@ -260,6 +318,15 @@ export const defaultChannelSettingsI18n: Required<ChannelSettingsI18n> = {
     wecomBotSdkNotLoaded: 'WecomAIBotSDK 未配置，请手动填写',
     wecomBotSdkLoadFailed: '扫码组件加载失败，请手动填写',
     wecomBotSdkAuthFailed: '获取失败，请手动填写',
+
+    botCredentialDialogTitleCreate: '{name}渠道配置',
+    botCredentialDialogTitleModify: '重新配置{name}',
+    botCredentialInputPlaceholder: '请输入',
+    botCredentialRequired: '请输入{label}',
+    botCredentialConfirm: '确定',
+    botCredentialCreateSuccess: '渠道创建成功',
+    botCredentialModifySuccess: '重新配置成功',
+    botCredentialConfigFailed: '配置失败',
 
     clearSuccess: '清除成功',
     clearFailed: '清除失败',
@@ -310,11 +377,17 @@ export const defaultChannelSettingsI18nEn: Required<ChannelSettingsI18n> = {
     cancel: 'Cancel',
     channelNameWecomRobot: 'WeCom Bot',
     channelNameWechatClawBot: 'WeChat',
+    channelNameDingTalk: 'DingTalk',
+    channelNameLark: 'Lark Bot',
     loading: 'Loading...',
     detailTitleSuffix: 'Channel Config',
     detailBotIdLabel: 'Bot ID',
     detailSecretLabel: 'Secret',
     detailIlinkIdLabel: 'iLink Account ID',
+    dingTalkClientIdLabel: 'Client ID',
+    dingTalkClientSecretLabel: 'Client Secret',
+    larkAppIdLabel: 'App ID',
+    larkAppSecretLabel: 'App Secret',
     detailEmptyValue: 'None',
     detailGotIt: 'Got it',
 
@@ -334,6 +407,15 @@ export const defaultChannelSettingsI18nEn: Required<ChannelSettingsI18n> = {
     wecomBotSdkNotLoaded: 'WecomAIBotSDK is not configured, please fill in manually',
     wecomBotSdkLoadFailed: 'Failed to load the QR-code component, please fill in manually',
     wecomBotSdkAuthFailed: 'Failed to retrieve, please fill in manually',
+
+    botCredentialDialogTitleCreate: '{name} Channel Configuration',
+    botCredentialDialogTitleModify: 'Reconfigure {name}',
+    botCredentialInputPlaceholder: 'Please enter',
+    botCredentialRequired: 'Please enter {label}',
+    botCredentialConfirm: 'Confirm',
+    botCredentialCreateSuccess: 'Channel created',
+    botCredentialModifySuccess: 'Reconfigured successfully',
+    botCredentialConfigFailed: 'Configuration failed',
 
     clearSuccess: 'Cleared',
     clearFailed: 'Clear failed',

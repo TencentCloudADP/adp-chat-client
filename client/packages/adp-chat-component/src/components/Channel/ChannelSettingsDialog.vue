@@ -21,6 +21,7 @@ import {
 import CustomizedIcon from '../CustomizedIcon.vue';
 import WecomBotConfigDialog from './WecomBotConfigDialog.vue';
 import WechatClawBotConfigDialog from './WechatClawBotConfigDialog.vue';
+import BotCredentialDialog from './BotCredentialDialog.vue';
 import ChannelDetailDialog from './ChannelDetailDialog.vue';
 import type { ThemeProps } from '../../model/type';
 import { themePropsDefaults } from '../../model/type';
@@ -35,6 +36,7 @@ import {
     SUPPORTED_CHANNEL_TYPES,
     CHANNEL_ICON_MAP,
     CHANNEL_NAME_KEYS,
+    CREDENTIAL_CHANNEL_TYPES,
 } from '../../model/channel';
 import {
     describeChannelList,
@@ -117,10 +119,12 @@ const rawChannelList = ref<ChannelItem[]>([]);
 const clearLoadingMap = ref<Record<number, boolean>>({});
 
 // 子配置弹窗状态
-type SubDialogType = 'none' | 'detail' | 'wecomBot' | 'wechatClawBot';
+type SubDialogType = 'none' | 'detail' | 'wecomBot' | 'wechatClawBot' | 'botCredential';
 const subDialogType = ref<SubDialogType>('none');
 const editingChannelItem = ref<ChannelItem | null>(null);
 const detailRow = ref<ChannelRow | null>(null);
+/** 凭证弹窗当前渠道类型（钉钉 10013 / 飞书 10016） */
+const credentialChannelType = ref<number>(ChannelType.DINGTALK);
 
 /** API 路径 */
 const apiConfig = computed(() => ({
@@ -161,13 +165,17 @@ const FORCE_CONNECTING_PREVIEW = false;
 
 /**
  * 是否"连接中"：建连中（ConnectStatus=INIT）且已确认提交——
- * 企微：WecomRobot 存在（已提交凭证）；微信 ClawBot：QrcodeStatus=confirmed（已扫码确认）。
+ * 企微：WecomRobot 存在；钉钉：DingTalk 存在；飞书：Lark 存在（均已提交凭证）；
+ * 微信 ClawBot：QrcodeStatus=confirmed（已扫码确认）。
  * 2（SUCCESS）→ 已配置，3（FAIL）→ 连接失败，均保持原有状态展示。
  */
 const isConnecting = (row: ChannelRow): boolean => {
     if (FORCE_CONNECTING_PREVIEW) return true;
     if (row.connectStatus !== ClawChannelStatus.INIT) return false;
-    return !!row.raw?.wecomRobot || row.raw?.qrcodeStatus === 'confirmed';
+    return !!row.raw?.wecomRobot
+        || !!row.raw?.dingTalk
+        || !!row.raw?.lark
+        || row.raw?.qrcodeStatus === 'confirmed';
 };
 
 /**
@@ -286,6 +294,10 @@ const openConfigDialog = async (row: ChannelRow, isReconfigure: boolean) => {
         subDialogType.value = 'wecomBot';
     } else if (row.channelType === ChannelType.WECHAT_CLAWBOT) {
         subDialogType.value = 'wechatClawBot';
+    } else if (row.channelType === ChannelType.DINGTALK || row.channelType === ChannelType.LARK) {
+        // 钉钉 / 飞书：通用凭证表单弹窗
+        credentialChannelType.value = row.channelType;
+        subDialogType.value = 'botCredential';
     }
 };
 
@@ -332,11 +344,11 @@ const refreshListWithPolling = async () => {
     await refreshList(true);
     for (let i = 0; i < POLLING_MAX_ROUNDS; i++) {
         // 只对"建连中（INIT）且已确认提交"的渠道轮询等待落定——
-        // 企微：WecomRobot 存在；微信：QrcodeStatus=confirmed；
+        // 企微：WecomRobot 存在；钉钉：DingTalk 存在；飞书：Lark 存在；微信：QrcodeStatus=confirmed；
         // 未配置（UNSPECIFIED）或等待扫码阶段的渠道不参与轮询，避免跑满 5 轮
         const pending = rawChannelList.value.some(
             (ch) => ch.connectStatus === ClawChannelStatus.INIT
-                && (!!ch.wecomRobot || ch.qrcodeStatus === 'confirmed'),
+                && (!!ch.wecomRobot || !!ch.dingTalk || !!ch.lark || ch.qrcodeStatus === 'confirmed'),
         );
         if (!pending) break;
         await new Promise((resolve) => setTimeout(resolve, 3000));
@@ -469,9 +481,9 @@ const getStatusDotClass = (connectStatus: ClawChannelStatus) => {
 
                         <!-- 已配置：详情 + 重新配置 + 清除 -->
                         <template v-else>
-                            <!-- 详情（仅企微机器人 10014 显示） -->
+                            <!-- 详情（凭证类渠道显示：企微 10014 / 钉钉 10013 / 飞书 10016） -->
                             <span
-                                v-if="row.channelType === ChannelType.WECOM_ROBOT_WS"
+                                v-if="CREDENTIAL_CHANNEL_TYPES.includes(row.channelType)"
                                 class="csd-action-link"
                                 @click="handleDetail(row)"
                             >{{ mergedI18n.actionDetail }}</span>
@@ -531,6 +543,21 @@ const getStatusDotClass = (connectStatus: ClawChannelStatus) => {
         :application-id="applicationId"
         :user-id="userId"
         :agent-id="agentId"
+        :editing-channel="editingChannelItem"
+        :i18n="i18n"
+        :language="language"
+        @submitted="handleConfigSubmitted"
+        @close="handleConfigClose"
+        @update:model-value="(v: boolean) => { if (!v) subDialogType = 'none'; }"
+    />
+
+    <!-- 钉钉 / 飞书凭证配置弹窗 -->
+    <BotCredentialDialog
+        :model-value="subDialogType === 'botCredential'"
+        :application-id="applicationId"
+        :user-id="userId"
+        :agent-id="agentId"
+        :channel-type="credentialChannelType"
         :editing-channel="editingChannelItem"
         :i18n="i18n"
         :language="language"

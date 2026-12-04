@@ -48,6 +48,7 @@
                 <PushChannel
                     ref="pushChannelRef"
                     :application-id="applicationId"
+                    :user-id="userId"
                     :language="language"
                     :i18n="i18n"
                     @change="scrollBodyToBottom"
@@ -286,6 +287,7 @@ function _buildSchedule(freq: ReturnType<NonNullable<typeof frequencySelectorRef
  *   - TIMER_PUSH_CHANNEL_WECOM_BOT    → target 为企微 chat_id  → CHAT(2)
  *   - TIMER_PUSH_CHANNEL_WECOM_WEBHOOK→ 走 webhook_url，无目标 → UNSPECIFIED(0)
  *   - TIMER_PUSH_CHANNEL_NONE / UNSPECIFIED → UNSPECIFIED(0)
+ *   - 钉钉(5) / 飞书(6)（TODO(proto): 枚举自约定）→ 会话等同群聊语义 → CHAT(2)
  *
  * 该映射由 proto 语义唯一决定，任何 channel 新增/调整都应同步这里。
  */
@@ -294,6 +296,8 @@ function _resolvePushTargetType(channel: TimerPushChannelValue): number {
         case TimerPushChannel.WECHAT:
             return TimerPushTargetType.USER;
         case TimerPushChannel.WECOM_BOT:
+        case TimerPushChannel.DINGTALK:
+        case TimerPushChannel.LARK:
             return TimerPushTargetType.CHAT;
         // WECOM_WEBHOOK / NONE / UNSPECIFIED
         default:

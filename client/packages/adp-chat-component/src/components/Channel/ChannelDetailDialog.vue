@@ -6,6 +6,8 @@
       - 表单式只读字段：
           * 企微智能机器人（10014）：Bot ID + Secret（脱敏展示）
           * 微信 ClawBot（10015）：iLink 账号 ID
+          * 钉钉智能机器人（10013）：Client ID + Client Secret（脱敏展示）
+          * 飞书智能机器人（10016）：App ID + App Secret（脱敏展示）
       - 底部单个居中「知道了」按钮
 -->
 <script setup lang="ts">
@@ -101,8 +103,31 @@ const wechatClawbotInfo = computed(() => {
     };
 });
 
-/** Secret 后端不返回，有 botId 时做脱敏占位展示（对齐 webim secretDisplay） */
-const secretDisplay = computed(() => (wecomRobotInfo.value.botId ? '*******************************************' : ''));
+/** 钉钉机器人配置（AppKey 可见；AppSecret 后端不返回，脱敏占位） */
+const dingTalkInfo = computed(() => {
+    if (!props.channelRow?.raw) return { appKey: '' };
+    const spec = props.channelRow.raw.spec || {};
+    const cfg = (spec as any).DingTalk || (spec as any).ding_talk || {};
+    return {
+        appKey: (cfg.AppKey || cfg.app_key || '') as string,
+    };
+});
+
+/** 飞书机器人配置（AppId 可见；AppSecret 后端不返回，脱敏占位） */
+const larkInfo = computed(() => {
+    if (!props.channelRow?.raw) return { appId: '' };
+    const spec = props.channelRow.raw.spec || {};
+    const cfg = (spec as any).Lark || (spec as any).lark || {};
+    return {
+        appId: (cfg.AppId || cfg.app_id || '') as string,
+    };
+});
+
+/** Secret 后端不返回，有主凭证时做脱敏占位展示（对齐 webim secretDisplay） */
+const maskSecret = (hasPrimary: boolean) => (hasPrimary ? '*******************************************' : '');
+const secretDisplay = computed(() => maskSecret(!!wecomRobotInfo.value.botId));
+const dingTalkSecretDisplay = computed(() => maskSecret(!!dingTalkInfo.value.appKey));
+const larkSecretDisplay = computed(() => maskSecret(!!larkInfo.value.appId));
 
 const handleClose = () => {
     visible.value = false;
@@ -154,6 +179,60 @@ const handleClose = () => {
                         <t-input
                             :value="wechatClawbotInfo.wechatUserId"
                             :placeholder="mergedI18n.detailEmptyValue"
+                            readonly
+                            disabled
+                        />
+                    </div>
+                </template>
+
+                <!-- 钉钉智能机器人：Client ID + Client Secret（脱敏） -->
+                <template v-else-if="channelRow && channelRow.channelType === ChannelType.DINGTALK">
+                    <div class="cdd-form-item">
+                        <div class="cdd-label">
+                            {{ mergedI18n.dingTalkClientIdLabel }}<span class="cdd-required">*</span>
+                        </div>
+                        <t-input
+                            :value="dingTalkInfo.appKey"
+                            :placeholder="mergedI18n.detailEmptyValue"
+                            readonly
+                            disabled
+                        />
+                    </div>
+                    <div class="cdd-form-item">
+                        <div class="cdd-label">
+                            {{ mergedI18n.dingTalkClientSecretLabel }}<span class="cdd-required">*</span>
+                        </div>
+                        <t-input
+                            :value="dingTalkSecretDisplay"
+                            :placeholder="mergedI18n.detailEmptyValue"
+                            type="password"
+                            readonly
+                            disabled
+                        />
+                    </div>
+                </template>
+
+                <!-- 飞书智能机器人：App ID + App Secret（脱敏） -->
+                <template v-else-if="channelRow && channelRow.channelType === ChannelType.LARK">
+                    <div class="cdd-form-item">
+                        <div class="cdd-label">
+                            {{ mergedI18n.larkAppIdLabel }}<span class="cdd-required">*</span>
+                        </div>
+                        <t-input
+                            :value="larkInfo.appId"
+                            :placeholder="mergedI18n.detailEmptyValue"
+                            readonly
+                            disabled
+                        />
+                    </div>
+                    <div class="cdd-form-item">
+                        <div class="cdd-label">
+                            {{ mergedI18n.larkAppSecretLabel }}<span class="cdd-required">*</span>
+                        </div>
+                        <t-input
+                            :value="larkSecretDisplay"
+                            :placeholder="mergedI18n.detailEmptyValue"
+                            type="password"
                             readonly
                             disabled
                         />

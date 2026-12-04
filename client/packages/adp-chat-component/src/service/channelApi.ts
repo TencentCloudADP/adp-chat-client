@@ -64,6 +64,7 @@ export const ChannelType = {
     DINGTALK: 10013,            // 钉钉机器人
     WECOM_ROBOT_WS: 10014,      // 企微智能机器人（WebSocket 长连接）
     WECHAT_CLAWBOT: 10015,      // 微信 iLink ClawBot
+    LARK: 10016,                // 飞书机器人（WebSocket 长连接）
 } as const;
 export type ChannelType = typeof ChannelType[keyof typeof ChannelType];
 
@@ -103,6 +104,18 @@ export interface ChannelSpecRaw {
         };
         [key: string]: unknown;
     };
+    /** 钉钉机器人配置（存在即表示已提交凭证；AppSecret 后端一般不返回） */
+    DingTalk?: {
+        AppKey?: string;
+        AppSecret?: string;
+        [key: string]: unknown;
+    };
+    /** 飞书机器人配置（存在即表示已提交凭证；AppSecret 后端一般不返回） */
+    Lark?: {
+        AppId?: string;
+        AppSecret?: string;
+        [key: string]: unknown;
+    };
     [key: string]: unknown;
 }
 
@@ -117,6 +130,10 @@ export interface ChannelItem {
     qrcodeStatus?: string;
     /** 企微智能机器人配置是否存在（存在即已提交凭证） */
     wecomRobot?: boolean;
+    /** 钉钉机器人配置是否存在（存在即已提交凭证） */
+    dingTalk?: boolean;
+    /** 飞书机器人配置是否存在（存在即已提交凭证） */
+    lark?: boolean;
     createTime: number;
     updateTime: number;
     spec: ChannelSpecRaw;
@@ -241,6 +258,8 @@ function normalizeChannelItem(raw: ChannelRawItem): ChannelItem {
         // 微信 Spec.WechatClawBot.QrcodeStatus（扫码状态）
         qrcodeStatus: (spec.WechatClawBot?.QrcodeStatus || '') as string,
         wecomRobot: !!spec.WecomRobot,
+        dingTalk: !!spec.DingTalk,
+        lark: !!spec.Lark,
         createTime: (raw.CreateTime || 0) as number,
         updateTime: (raw.UpdateTime || 0) as number,
         spec: spec as ChannelSpecRaw,
@@ -253,6 +272,8 @@ function normalizeChannelItem(raw: ChannelRawItem): ChannelItem {
 
 /**
  * 获取渠道列表（scene=1，C 端 claw 模式）
+ * 传参对齐 adp-frontend gpt-demo 渠道管理页（DescribeChannelList 生产实测）：
+ * PageNumber 1-based 直传（pagination.index 从 1 开始）；FilterList 空时不携带。
  */
 export async function describeChannelList(
     params: DescribeChannelListParams,
@@ -269,9 +290,11 @@ export async function describeChannelList(
         {
             AppId: params.applicationId,
             Scene: ChannelScene.C_END,
-            PageNumber: (params.pageNumber ?? 1) - 1,
+            // proto 约定页码从 1 开始（必须 >0），1-based 直传不做 -1 转换
+            PageNumber: params.pageNumber ?? 1,
             PageSize: params.pageSize ?? 100,
-            FilterList: filterList,
+            // FilterList 为空时不携带（对齐 gpt-demo release/channel/index.vue）
+            ...(filterList.length > 0 ? { FilterList: filterList } : {}),
         },
     );
     const rawList = (data.ChannelList || data.channel_list || []) as ChannelRawItem[];

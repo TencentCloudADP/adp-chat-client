@@ -72,6 +72,10 @@ export type TimerScheduleTypeValue = typeof TimerScheduleType[keyof typeof Timer
  * 推送渠道
  * 对齐 proto TimerPushChannel（time_scheduler.proto）：
  *   1 = 不推送 / 2 = 微信公众号 / 3 = 企业微信 AI 机器人 / 4 = 企业微信 webhook 机器人
+ *
+ * TODO(proto): 钉钉 / 飞书枚举值 proto 尚未定义（time_scheduler.proto TimerPushChannel 只到 4；
+ * portal、smart-webim 也均未加）。当前按枚举顺序顺延自约定 5 = 钉钉机器人 / 6 = 飞书机器人，
+ * 待后端 proto 扩展后需对齐取值；若后端分配不同值，同步修改这里即可。
  */
 export const TimerPushChannel = {
     UNSPECIFIED: 0,
@@ -79,6 +83,8 @@ export const TimerPushChannel = {
     WECHAT: 2,
     WECOM_BOT: 3,
     WECOM_WEBHOOK: 4,
+    DINGTALK: 5, // TODO(proto): 自约定取值，待 proto 定义后对齐
+    LARK: 6,     // TODO(proto): 自约定取值，待 proto 定义后对齐
 } as const;
 export type TimerPushChannelValue = typeof TimerPushChannel[keyof typeof TimerPushChannel];
 
@@ -337,6 +343,8 @@ export interface CronTaskI18n {
     pushNone?: string;
     pushWechat?: string;
     pushWecomBot?: string;
+    pushDingTalk?: string;
+    pushLark?: string;
     webhookUrlLabel?: string;
     webhookUrlPlaceholder?: string;
     modelLabel?: string;
@@ -348,7 +356,7 @@ export interface CronTaskI18n {
     conversationRequired?: string;
     /** 会话列表加载中 */
     conversationLoading?: string;
-    /** 会话列表为空 */
+    /** 会话列表为空（占位 {channel} 为所选渠道名，对齐 webim no-data 引导文案） */
     conversationEmpty?: string;
     save?: string;
     cancel?: string;
@@ -464,6 +472,8 @@ export const defaultCronTaskI18n: Required<CronTaskI18n> = {
     pushNone: '不通知',
     pushWechat: '微信',
     pushWecomBot: '企微机器人',
+    pushDingTalk: '钉钉机器人',
+    pushLark: '飞书机器人',
     webhookUrlLabel: 'Webhook 地址',
     webhookUrlPlaceholder: '请输入企微机器人 Webhook URL',
     modelLabel: '模型',
@@ -472,7 +482,7 @@ export const defaultCronTaskI18n: Required<CronTaskI18n> = {
     conversationPlaceholder: '请选择会话',
     conversationRequired: '请选择推送会话',
     conversationLoading: '加载中',
-    conversationEmpty: '暂无可选会话',
+    conversationEmpty: '暂无会话列表，请先从{channel}发起一个会话',
     save: '保存',
     cancel: '取消',
     confirm: '确认',
@@ -572,6 +582,8 @@ export const defaultCronTaskI18nEn: Required<CronTaskI18n> = {
     pushNone: 'None',
     pushWechat: 'WeChat',
     pushWecomBot: 'WeCom Bot',
+    pushDingTalk: 'DingTalk',
+    pushLark: 'Lark Bot',
     webhookUrlLabel: 'Webhook URL',
     webhookUrlPlaceholder: 'Enter WeCom bot webhook URL',
     modelLabel: 'Model',
@@ -580,7 +592,7 @@ export const defaultCronTaskI18nEn: Required<CronTaskI18n> = {
     conversationPlaceholder: 'Select conversation',
     conversationRequired: 'Please select a conversation to push to',
     conversationLoading: 'Loading',
-    conversationEmpty: 'No conversations available',
+    conversationEmpty: 'No conversations yet. Please start a conversation from {channel} first',
     save: 'Save',
     cancel: 'Cancel',
     confirm: 'Confirm',
