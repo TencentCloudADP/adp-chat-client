@@ -239,10 +239,30 @@ async function forwardRequest(
  *   - 唯一性：账号 id 全局唯一 → 派生值必然唯一（比自增 count 更可靠，count 需中心协调防重）；
  *   - 存储：无需像 AgentId 那样单独持久化——账号 id 已存在后端 /account/info，
  *     随时可复现同一个 UserId，天然稳定。
+ *   - 幂等：入参已带 `chatclient_` 前缀时原样返回。上游（Index 的 cronTaskUserId /
+ *     channelSettingUserId）已派生过一次，这里再调曾产生 `chatclient_chatclient_xxx`
+ *     双前缀脏数据写入 spec.UserAgent.UserId，导致渠道归属匹配失败。
  */
+/** 渠道归属用户 ID 前缀（与账号自身会话隔离，对齐 webim 语义） */
+const CHANNEL_USER_ID_PREFIX = 'chatclient_';
+
 export function buildChannelUserId(accountId: string): string {
     const id = (accountId || '').trim();
-    return id ? `chatclient_${id}` : '';
+    if (!id) return '';
+    return id.startsWith(CHANNEL_USER_ID_PREFIX) ? id : `${CHANNEL_USER_ID_PREFIX}${id}`;
+}
+
+/**
+ * 归一化渠道归属用户 ID：折叠历史重复前缀（如 `chatclient_chatclient_x` → `chatclient_x`）。
+ * 仅用于匹配比较（兼容存量双前缀脏数据），不要用归一化值创建/更新渠道——
+ * 新渠道会话按 spec.UserAgent.UserId 原值归属。
+ */
+export function normalizeChannelUserId(userId: string): string {
+    let id = (userId || '').trim();
+    while (id.startsWith(CHANNEL_USER_ID_PREFIX + CHANNEL_USER_ID_PREFIX)) {
+        id = id.slice(CHANNEL_USER_ID_PREFIX.length);
+    }
+    return id;
 }
 
 /**

@@ -10,19 +10,71 @@
             <t-radio
                 :value="TimerPushChannel.WECOM_BOT"
                 :disabled="isChannelDisabled(TimerPushChannel.WECOM_BOT)"
-            >{{ i18n.pushWecomBot }}</t-radio>
+            >
+                <span class="cron-push-channel__radio-content">
+                    {{ i18n.pushWecomBot }}
+                    <!-- 未配置渠道：文字旁给设置入口（对齐 webim push-channel__setting-icon） -->
+                    <span
+                        v-if="isChannelDisabled(TimerPushChannel.WECOM_BOT)"
+                        class="cron-push-channel__setting-icon"
+                        :title="i18n.channelSettingTip"
+                        @click.stop="openChannelSetting"
+                    >
+                        <CustomizedIcon remote size="xs" :showHoverBg="false" name="basic_setting_line" />
+                    </span>
+                </span>
+            </t-radio>
             <t-radio
                 :value="TimerPushChannel.WECHAT"
                 :disabled="isChannelDisabled(TimerPushChannel.WECHAT)"
-            >{{ i18n.pushWechat }}</t-radio>
+            >
+                <span class="cron-push-channel__radio-content">
+                    {{ i18n.pushWechat }}
+                    <!-- 未配置渠道：文字旁给设置入口（对齐 webim push-channel__setting-icon） -->
+                    <span
+                        v-if="isChannelDisabled(TimerPushChannel.WECHAT)"
+                        class="cron-push-channel__setting-icon"
+                        :title="i18n.channelSettingTip"
+                        @click.stop="openChannelSetting"
+                    >
+                        <CustomizedIcon remote size="xs" :showHoverBg="false" name="basic_setting_line" />
+                    </span>
+                </span>
+            </t-radio>
             <t-radio
                 :value="TimerPushChannel.DINGTALK"
                 :disabled="isChannelDisabled(TimerPushChannel.DINGTALK)"
-            >{{ i18n.pushDingTalk }}</t-radio>
+            >
+                <span class="cron-push-channel__radio-content">
+                    {{ i18n.pushDingTalk }}
+                    <!-- 未配置渠道：文字旁给设置入口（对齐 webim push-channel__setting-icon） -->
+                    <span
+                        v-if="isChannelDisabled(TimerPushChannel.DINGTALK)"
+                        class="cron-push-channel__setting-icon"
+                        :title="i18n.channelSettingTip"
+                        @click.stop="openChannelSetting"
+                    >
+                        <CustomizedIcon remote size="xs" :showHoverBg="false" name="basic_setting_line" />
+                    </span>
+                </span>
+            </t-radio>
             <t-radio
                 :value="TimerPushChannel.LARK"
                 :disabled="isChannelDisabled(TimerPushChannel.LARK)"
-            >{{ i18n.pushLark }}</t-radio>
+            >
+                <span class="cron-push-channel__radio-content">
+                    {{ i18n.pushLark }}
+                    <!-- 未配置渠道：文字旁给设置入口（对齐 webim push-channel__setting-icon） -->
+                    <span
+                        v-if="isChannelDisabled(TimerPushChannel.LARK)"
+                        class="cron-push-channel__setting-icon"
+                        :title="i18n.channelSettingTip"
+                        @click.stop="openChannelSetting"
+                    >
+                        <CustomizedIcon remote size="xs" :showHoverBg="false" name="basic_setting_line" />
+                    </span>
+                </span>
+            </t-radio>
             <span v-if="channelListLoading && !channelListLoaded" class="cron-push-channel__loading">
                 <t-loading size="small" />
             </span>
@@ -59,6 +111,15 @@
                 </span>
             </div>
         </div>
+        <!-- 渠道设置弹窗（点击未配置渠道旁的设置图标打开） -->
+        <ChannelSettingsDialog
+            :model-value="showChannelSetting"
+            :application-id="applicationId"
+            :user-id="userId"
+            :agent-id="agentId"
+            :language="language"
+            @update:model-value="(v: boolean) => { showChannelSetting = v; }"
+        />
     </div>
 </template>
 
@@ -76,10 +137,12 @@ import {
     TimerPushChannel,
 } from '../../../model/cronTask';
 import CustomizedIcon from '../../CustomizedIcon.vue';
+import ChannelSettingsDialog from '../../Channel/ChannelSettingsDialog.vue';
 import {
     describeChannelList,
     ChannelType,
     ClawChannelStatus,
+    normalizeChannelUserId,
     type ChannelItem,
 } from '../../../service/channelApi';
 import { describeConversationList, type CapiConversationItem } from '../../../service/api';
@@ -214,7 +277,8 @@ function _pushChannelToChannelType(pc: TimerPushChannelValue): number {
  */
 function _isCurrentUserChannel(c: ChannelItem): boolean {
     if (!props.userId) return true;
-    return (c.spec?.UserAgent?.UserId || '') === props.userId;
+    // 归一化比较：兼容历史双前缀（chatclient_chatclient_x）存量渠道数据
+    return normalizeChannelUserId(c.spec?.UserAgent?.UserId || '') === normalizeChannelUserId(props.userId);
 }
 
 /** 从已加载渠道列表中找可用（连接成功）的渠道（限定当前用户） */
@@ -230,16 +294,16 @@ function _findChannel(pc: TimerPushChannelValue): ChannelItem | null {
     return active || matched[0] || null;
 }
 
-/** 未绑定（渠道列表中无该类型 或 该类型未成功连接）→ 禁用 */
+/**
+ * 未配置（当前用户渠道列表中无该类型）→ 禁用。
+ * 对齐 webim isChannelDisabled：只要在已配置渠道列表中即启用，不要求连接成功（SUCCESS），
+ * 也不依赖列表加载标记（列表为空时自然全部禁用）——配置完成关闭弹窗后即可选用。
+ */
 function isChannelDisabled(pc: TimerPushChannelValue): boolean {
-    // 列表未加载完之前保持禁用，避免用户点了却拉不到会话
-    if (!channelListLoaded.value) return true;
     const chType = _pushChannelToChannelType(pc);
     if (!chType) return true;
     return !channelList.value.some(
-        (c) => c.channelType === chType
-            && c.connectStatus === ClawChannelStatus.SUCCESS
-            && _isCurrentUserChannel(c),
+        (c) => c.channelType === chType && _isCurrentUserChannel(c),
     );
 }
 
@@ -359,6 +423,20 @@ function onChannelChange() {
         ensureConversations(channel.value);
     }
 }
+
+// ---- 渠道设置入口（对齐 webim：未配置渠道选项旁的设置图标） ----
+const showChannelSetting = ref(false);
+
+function openChannelSetting(): void {
+    showChannelSetting.value = true;
+}
+
+// 渠道设置弹窗关闭后刷新渠道列表与会话缓存（对齐 webim showChannelSetting watcher）
+watch(showChannelSetting, (val) => {
+    if (!val) {
+        reloadChannels();
+    }
+});
 
 /** 强制刷新当前选中渠道的会话列表（对齐 webim refreshConversations） */
 function refreshConversations(): void {
@@ -516,7 +594,7 @@ defineExpose({ validate, getFormData, setFormData, resetForm, reloadChannels });
 }
 
 .cron-push-channel__radio-group :deep(.t-radio) {
-    margin-right: 0;
+    margin-right: 20px;
 }
 
 .cron-push-channel__radio-group :deep(.t-radio__label) {
@@ -545,6 +623,25 @@ defineExpose({ validate, getFormData, setFormData, resetForm, reloadChannels });
     flex: 1;
     min-width: 0;
     width: 100%;
+}
+
+/* 禁用渠道选项旁的设置入口图标（对齐 webim push-channel__setting-icon） */
+.cron-push-channel__radio-content {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--td-size-1);
+}
+
+.cron-push-channel__setting-icon {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    color: rgba(0, 1, 10, 0.45);
+    transition: color 0.15s ease;
+}
+
+.cron-push-channel__setting-icon:hover {
+    color: var(--td-brand-color);
 }
 
 .cron-push-channel__refresh {
