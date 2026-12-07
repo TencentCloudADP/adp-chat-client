@@ -295,15 +295,20 @@ function _findChannel(pc: TimerPushChannelValue): ChannelItem | null {
 }
 
 /**
- * 未配置（当前用户渠道列表中无该类型）→ 禁用。
- * 对齐 webim isChannelDisabled：只要在已配置渠道列表中即启用，不要求连接成功（SUCCESS），
- * 也不依赖列表加载标记（列表为空时自然全部禁用）——配置完成关闭弹窗后即可选用。
+ * 未配置（当前用户渠道列表中无该类型）或已失效（连接状态 FAIL）→ 禁用。
+ * 判定口径：
+ *   - 只要存在一个未失效（SUCCESS / 建连中 INIT）渠道即可启用——
+ *     配置完成关闭弹窗后立即可选，无需等待建连落定；
+ *   - 该类型下全部渠道连接失败（FAIL）视为失效，禁用并展示设置入口引导重新配置；
+ *   - 不依赖列表加载标记（列表为空时自然全部禁用）。
  */
 function isChannelDisabled(pc: TimerPushChannelValue): boolean {
     const chType = _pushChannelToChannelType(pc);
     if (!chType) return true;
     return !channelList.value.some(
-        (c) => c.channelType === chType && _isCurrentUserChannel(c),
+        (c) => c.channelType === chType
+            && _isCurrentUserChannel(c)
+            && c.connectStatus !== ClawChannelStatus.FAIL,
     );
 }
 
