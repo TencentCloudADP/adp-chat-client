@@ -31,7 +31,7 @@ import { themePropsDefaults } from '../../../model/type';
  *      不支持 model_id 字段（透传会导致后端返回 UnknownParameter）。
  *      因此本组件不再包含模型选择器，仅提供提示词输入。
  */
-interface Props extends ThemeProps {
+export interface Props extends ThemeProps {
     /** 提示词内容 v-model */
     modelValue: string;
     /** 最大字符数 */

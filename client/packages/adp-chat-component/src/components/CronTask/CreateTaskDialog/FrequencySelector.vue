@@ -139,7 +139,7 @@ import { getCronTaskI18nByLanguage } from '../../../model/cronTask';
 
 type FrequencyTab = 'daily' | 'weekly' | 'interval' | 'once' | 'cron';
 
-interface Props {
+export interface Props {
     language?: string;
     i18n?: Partial<CronTaskI18n> & Record<string, string | string[]>;
 }

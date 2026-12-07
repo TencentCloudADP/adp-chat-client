@@ -113,27 +113,9 @@ import {
 import type { CreateAppTriggerPayload, ModifyAppTriggerPayload } from '../../../service/appTriggerApi';
 import { getTimerId } from '../../../utils/cronTask';
 import { getTriggerId } from '../../../utils/appTrigger';
+import type { CreateTaskDialogProps } from './types';
 
-interface Props {
-    visible: boolean;
-    editingTask?: TimerTaskSummary | TimerTask | null;
-    applicationId: string;
-    /** @deprecated AppTrigger 不再需要 spaceId */
-    spaceId?: string;
-    /**
-     * 触发器作用域（proto AppTriggerScope）。
-     * USER(2) = C 端访客，默认，需配合 userId；APP(1) = B 端管理员。
-     */
-    scope?: number;
-    /** C 端访客 ID，scope=USER 时必填 */
-    userId?: string;
-    /** C 端 claw agent 运行态 ID（推送渠道/渠道设置按 AgentId 过滤，与远程终端渠道设置口径一致） */
-    agentId?: string;
-    language?: string;
-    i18n?: Partial<CronTaskI18n>;
-}
-
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<CreateTaskDialogProps>(), {
     visible: false,
     editingTask: null,
     spaceId: '',

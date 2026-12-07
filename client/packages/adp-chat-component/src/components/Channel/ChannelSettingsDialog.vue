@@ -46,6 +46,7 @@ import {
     type ChannelApiConfig,
     type DescribeChannelListResponse,
 } from '../../service/channelApi';
+import { emitChannelListRefreshed } from '../../service/channelEvent';
 
 // ============================================================
 // Props / Emits
@@ -251,6 +252,12 @@ const refreshList = async (silent = false) => {
         rawChannelList.value = res.channelList;
         emit('loaded', res);
         emit('refreshed', res.channelList);
+        // 全局广播：无论弹窗从哪个入口打开（远程终端 / 定时任务推送渠道等），
+        // 所有渠道数据消费方（如左侧远程终端列表）都能同步刷新
+        emitChannelListRefreshed({
+            applicationId: props.applicationId,
+            channelList: res.channelList,
+        });
     } catch (err) {
         emit('loadError', err);
     } finally {

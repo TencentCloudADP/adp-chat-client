@@ -174,7 +174,7 @@ import { describeConversationList, type CapiConversationItem } from '../../../se
  *   映射逻辑集中在 CreateTaskDialog `_resolvePushTargetType`，
  *   本组件仅负责收集 channel + targetId，不参与 targetType 计算。
  */
-interface Props {
+export interface Props {
     /** 应用 ID：拉取渠道列表和会话列表都需要 */
     applicationId: string;
     /**
@@ -594,7 +594,7 @@ defineExpose({ validate, getFormData, setFormData, resetForm, reloadChannels });
 }
 
 .cron-push-channel__radio-group :deep(.t-radio) {
-    margin-right: 20px;
+    margin-right: 16px;
 }
 
 .cron-push-channel__radio-group :deep(.t-radio__label) {
