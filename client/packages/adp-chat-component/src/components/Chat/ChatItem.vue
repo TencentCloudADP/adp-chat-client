@@ -342,7 +342,14 @@ const optionCards = computed(() => {
 const fileAttachments = computed<FileInfo[]>(() => {
     const files: FileInfo[] = [];
     const seen = new Set<string>();
-    const msgs = isFromSelf.value ? [primaryMessage.value] : [primaryMessage.value];
+    // assistant 侧遍历 record 内全部 reply 消息：claw 多轮回复中 file 可能出现在任意一条 reply
+    // （如工具产物交付在最后一条 reply），只看 primaryMessage（首条 reply）会漏掉。
+    // 注意仅取 Type === 'reply'：tool_call 消息也可能携带 file（如写文件工具回执的 sandbox 临时链接），
+    // 与 reply 中的正式交付文件同名不同 URL，一并收集会导致同一文件重复展示，故排除。
+    // user 侧维持仅 primaryMessage（question 消息）。
+    const msgs = isFromSelf.value
+        ? [primaryMessage.value]
+        : messages.value.filter(msg => msg?.Type === 'reply');
     for (const msg of msgs) {
         if (!msg?.Contents?.length) continue;
         for (const content of msg.Contents) {
@@ -374,11 +381,40 @@ const docAttachments = computed<FileInfo[]>(() => {
     );
 });
 
-/** 点击图片附件，新窗口打开预览 */
+/** 点击图片附件，新窗口打开预览（FileUrl 可能带前导空格，trim 后再打开） */
 const openImagePreview = (file: FileInfo) => {
-    const url = file.FileUrl || file.Url;
+    const url = (file.FileUrl || file.Url || '').trim();
     if (url) window.open(url, '_blank');
 };
+
+/**
+ * standard 模式下，reply 的 markdown 文本可能已内联渲染文件（![](url) / [名称](url)），
+ * 此时附件区再展示同一文件会重复；claw 模式文本不含链接，全部展示。
+ * 判定：文件 URL 出现在待渲染文本中即视为已内联（FileUrl 带前导空格等脏数据，两侧均 trim）。
+ */
+const isFileRenderedInline = (file: FileInfo): boolean => {
+    const text = displayText.value || '';
+    const url = (file.FileUrl || file.Url || '').trim();
+    return !!url && text.includes(url);
+};
+
+/**
+ * 附件展示规则：仅显式 mode === 'standard' 时剔除已在 markdown 文本内联渲染的文件（去重）；
+ * claw / 渠道会话 / mode 未传（空值兜底走 claw 规则）/ 其它未知模式一律全量展示。
+ */
+const useInlineDedup = computed(() => (props.mode || '') === 'standard');
+
+/** assistant 侧待展示图片附件 */
+const assistantImageAttachments = computed<FileInfo[]>(() => {
+    if (!useInlineDedup.value) return imageAttachments.value;
+    return imageAttachments.value.filter(f => !isFileRenderedInline(f));
+});
+
+/** assistant 侧待展示文件附件 */
+const assistantDocAttachments = computed<FileInfo[]>(() => {
+    if (!useInlineDedup.value) return docAttachments.value;
+    return docAttachments.value.filter(f => !isFileRenderedInline(f));
+});
 
 const quoteInfos = computed<QuoteInfoLike[]>(() => {
     const source = useClawRender.value ? lastReplyMessage.value : primaryMessage.value;
@@ -927,21 +963,21 @@ const referenceDialogTitle = computed(() => {
                     :enableScale="isMobile"
                     @widgetEvent="handleWidgetEvent"
                 />
-                <!-- assistant 图片附件 -->
-                <div v-if="!isFromSelf && imageAttachments.length > 0 && mode === 'claw'" class="image-attachments">
+                <!-- assistant 图片附件：非 standard（claw/渠道等）全量展示；standard 剔除已内联的避免重复 -->
+                <div v-if="!isFromSelf && assistantImageAttachments.length > 0" class="image-attachments">
                     <img
-                        v-for="(file, idx) in imageAttachments"
+                        v-for="(file, idx) in assistantImageAttachments"
                         :key="'assistant-img-' + idx"
-                        :src="file.FileUrl || file.Url"
+                        :src="(file.FileUrl || file.Url || '').trim()"
                         :alt="file.FileName"
                         class="msg-inline-image"
                         @click="openImagePreview(file)"
                     />
                 </div>
-                <!-- assistant 文件附件卡片：仅 claw 模式展示，standard 模式下文件链接已在 markdown 中渲染 -->
+                <!-- assistant 文件附件卡片：非 standard（claw/渠道等）全量展示；standard 剔除已内联的避免重复 -->
                 <AssistantFileCard
-                    v-if="!isFromSelf && docAttachments.length > 0 && mode === 'claw'"
-                    :files="docAttachments"
+                    v-if="!isFromSelf && assistantDocAttachments.length > 0"
+                    :files="assistantDocAttachments"
                     :theme="theme"
                 />
                 <!-- 反问澄清：待澄清渲染可交互卡，已澄清/已过期渲染摘要卡。

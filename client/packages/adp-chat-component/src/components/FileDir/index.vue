@@ -60,7 +60,7 @@ import type { ThemeProps } from '../../model/type';
 import { themePropsDefaults } from '../../model/type';
 import type { DirEntry } from '../../service/api';
 
-interface Props extends ThemeProps {
+export interface Props extends ThemeProps {
     /** 应用 ID */
     applicationId?: string;
     /** 会话 ID */

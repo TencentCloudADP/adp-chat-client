@@ -11,13 +11,14 @@
     task-group 用法与 fetchChannelList / handleChannelSetting 行为
 -->
 <script setup lang="ts">
-import { computed, ref, watch, onMounted } from 'vue';
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
 import CustomizedIcon from '../CustomizedIcon.vue';
 import ChannelSettingsDialog from '../Channel/ChannelSettingsDialog.vue';
 import type { ThemeProps } from '../../model/type';
 import { themePropsDefaults, defaultSideI18n, defaultSideI18nEn } from '../../model/type';
 import type { ChannelApiConfig } from '../../service/channelApi';
 import { describeChannelList, type ChannelItem } from '../../service/channelApi';
+import { onChannelListRefreshed, type ChannelListRefreshedPayload } from '../../service/channelEvent';
 import type { ChannelSettingsI18n } from '../../model/channel';
 import {
     CHANNEL_ICON_MAP,
@@ -240,13 +241,15 @@ const fetchListWithAgentGuard = async () => {
 };
 
 /**
- * 渠道设置弹窗刷新回调：直接复用弹窗已拉取的 DescribeChannelList 数据
- * 更新本地列表（两边共享同一次请求结果），不再重复发请求。
- * 轮询期间的多次回调也只是覆盖同一份最新数据，无并发问题。
+ * 渠道列表全局刷新回调：任何入口的渠道设置弹窗（本组件入口、定时任务推送渠道的
+ * 设置图标等）配置/清除渠道后都会广播；直接复用广播携带的 DescribeChannelList 数据
+ * 更新本地列表，不再重复发请求。轮询期间的多次回调也只是覆盖同一份最新数据，无并发问题。
  */
-const handleRefreshedFromDialog = (channelList: ChannelItem[]) => {
+const handleChannelListRefreshed = (payload: ChannelListRefreshedPayload) => {
     if (!props.useInternalFetch) return;
-    const items = toTerminalItems(channelList);
+    // 仅响应当前应用的渠道变更
+    if (payload.applicationId !== props.channelSettingAppId) return;
+    const items = toTerminalItems(payload.channelList);
     internalList.value = items;
     emit('loaded', items);
 };
@@ -254,6 +257,17 @@ const handleRefreshedFromDialog = (channelList: ChannelItem[]) => {
 // 首次挂载 + channelSettingAppId 变化时自动拉取
 onMounted(() => {
     if (props.useInternalFetch && props.channelSettingAppId) fetchListWithAgentGuard();
+    // 全局渠道变更监听：定时任务推送渠道等其它入口的渠道设置弹窗配置后，同步刷新本列表
+    unsubscribeChannelEvent = onChannelListRefreshed(handleChannelListRefreshed);
+});
+
+// 注销全局渠道变更监听，防止泄漏
+let unsubscribeChannelEvent: (() => void) | null = null;
+onUnmounted(() => {
+    if (unsubscribeChannelEvent) {
+        unsubscribeChannelEvent();
+        unsubscribeChannelEvent = null;
+    }
 });
 
 watch(
@@ -388,7 +402,6 @@ defineExpose({
         :i18n="channelSettingsI18n"
         :language="language"
         :theme="theme"
-        @refreshed="handleRefreshedFromDialog"
     />
 </template>
 

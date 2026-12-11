@@ -3309,6 +3309,7 @@ defineExpose({
                 :space-id="resolvedSpaceId"
                 :scope="cronTaskScope"
                 :user-id="cronTaskUserId"
+                :agent-id="currentAgentId"
                 :theme="theme"
                 :language="props.language"
                 :i18n="cronTaskI18n"

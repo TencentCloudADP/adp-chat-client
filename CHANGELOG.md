@@ -1,3 +1,13 @@
+## v0.7.2 (2026-12-10)
+
+### Feat
+
+- **chat**: Add Feishu / DingTalk bot push channels; scheduled tasks can now target Feishu/DingTalk bot channels
+
+### Fix
+
+- **chat**: Fix the scheduled-task home list not fully displayed on large screens
+
 ## v0.7.1 (2026-09-18)
 
 ### Feat

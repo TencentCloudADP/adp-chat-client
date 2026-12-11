@@ -457,12 +457,12 @@ const rules = computed<FormRules>(() => ({
     color: rgba(0, 1, 10, 0.93);
 }
 
-/* ---- Footer（对齐 webim：居中、大按钮） ---- */
+/* ---- Footer（对齐定时任务弹窗：居中、默认尺寸按钮） ---- */
 .wbc-footer {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--td-size-5);
+    gap: var(--td-size-4);
     padding: 16px 0 0;
 }
 </style>

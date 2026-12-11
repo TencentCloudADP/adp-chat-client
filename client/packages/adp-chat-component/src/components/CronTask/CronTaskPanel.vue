@@ -107,6 +107,7 @@
             :space-id="spaceId"
             :scope="scope"
             :user-id="userId"
+            :agent-id="agentId"
             :theme="theme"
             :language="language"
             :i18n="i18n"
@@ -131,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import {
     Button as TButton,
     Tooltip as TTooltip,
@@ -177,6 +178,8 @@ export interface Props extends ThemeProps {
     scope?: number;
     /** C 端访客 ID，scope=USER 时必填；APP 场景留空即可 */
     userId?: string;
+    /** C 端 claw agent 运行态 ID（渠道设置/渠道列表按 AgentId 过滤，与远程终端渠道设置口径一致） */
+    agentId?: string;
     /** 语言 */
     language?: string;
     /** i18n 覆盖 */
@@ -192,6 +195,7 @@ const props = withDefaults(defineProps<Props>(), {
     spaceId: '',
     scope: AppTriggerScope.USER,
     userId: '',
+    agentId: '',
     language: 'zh-CN',
     i18n: () => ({}),
     pageSize: 20,
@@ -270,7 +274,7 @@ async function fetchList() {
         const items = (res as any)?.trigger_list || res?.TriggerList || [];
         list.value = items;
         page.value = 1;
-        hasMore.value = items.length >= props.pageSize;
+        hasMore.value = calcHasMore(res, items.length);
     } catch (e) {
         if (!isSameContext(ctxAppId, ctxScope, ctxUserId)) return;
         console.error('[CronTaskPanel] fetchList failed:', e);
@@ -280,6 +284,21 @@ async function fetchList() {
             loading.value = false;
         }
     }
+    // 首屏不足一屏（无滚动条）时用户无法触发滚动加载，主动补齐
+    void ensureScrollable();
+}
+
+/**
+ * 计算是否还有更多页：优先使用响应中的 TotalCount，缺失时回退到
+ * 「本页条数是否达到 pageSize」的启发式判断
+ */
+function calcHasMore(res: any, currentCount: number): boolean {
+    const total = res?.TotalCount ?? res?.total_count;
+    if (typeof total === 'number') {
+        return currentCount < total;
+    }
+    // currentCount 传入的是"本次返回条数"（fetchMore 场景）或"当前列表总条数"（fetchList 场景）
+    return res?.trigger_list ? res.trigger_list.length >= props.pageSize : (res?.TriggerList?.length ?? 0) >= props.pageSize;
 }
 
 async function fetchMore() {
@@ -308,7 +327,7 @@ async function fetchMore() {
             if (!existing.has(getEntityId(t))) list.value.push(t);
         });
         page.value = next;
-        hasMore.value = items.length >= props.pageSize;
+        hasMore.value = calcHasMore(res, list.value.length);
     } catch (e) {
         if (!isSameContext(ctxAppId, ctxScope, ctxUserId)) return;
         console.error('[CronTaskPanel] fetchMore failed:', e);
@@ -364,7 +383,7 @@ async function refreshAfterAction() {
         const lastItems = ((responses[responses.length - 1] as any)?.trigger_list ||
             responses[responses.length - 1]?.TriggerList ||
             []) as any[];
-        hasMore.value = lastItems.length >= props.pageSize;
+        hasMore.value = calcHasMore(responses[responses.length - 1], newList.length) || lastItems.length >= props.pageSize;
     } catch (e) {
         if (!isSameContext(ctxAppId, ctxScope, ctxUserId)) return;
         console.error('[CronTaskPanel] refreshAfterAction failed:', e);
@@ -372,6 +391,8 @@ async function refreshAfterAction() {
     if (isSameContext(ctxAppId, ctxScope, ctxUserId)) {
         emit('refresh');
     }
+    // 操作后列表缩短（如删除），不足一屏时主动补齐，避免无法滚动加载
+    void ensureScrollable();
 }
 
 // ─── 滚动 ──────────────────────────────────────────────
@@ -382,6 +403,29 @@ function onScroll() {
     const { scrollTop, scrollHeight, clientHeight } = el;
     if (scrollHeight - scrollTop - clientHeight < SCROLL_THRESHOLD) {
         fetchMore();
+    }
+}
+
+/**
+ * 首屏内容不足以撑出滚动条（scrollHeight <= clientHeight）时，
+ * 用户无法滚动 → onScroll 永远不触发 → 下一页永远加载不出来。
+ * 每次加载后主动检查：不足一屏且还有更多，自动续拉下一页。
+ * 通过页码前进检测防止请求失败时的无限重试。
+ */
+async function ensureScrollable() {
+    await nextTick();
+    while (
+        hasMore.value
+        && !loading.value
+        && !loadingMore.value
+        && panelBody.value
+        && panelBody.value.scrollHeight <= panelBody.value.clientHeight
+    ) {
+        const beforePage = page.value;
+        await fetchMore();
+        await nextTick();
+        // 页码未前进：请求失败或上下文切换被丢弃，停止自动补齐
+        if (page.value === beforePage) break;
     }
 }
 
@@ -620,12 +664,23 @@ defineExpose({
     margin: 0 var(--td-size-1);
 }
 
-/* 卡片网格：宽度自适应，卡片最小宽度 300px；
-   面板越宽自动排更多列，窄屏自动降为 2/1 列。 */
+/* 卡片网格：固定三列（对齐 webim），窄屏自动减为 2/1 列 */
 .task-card-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--td-size-6);
+}
+
+@media (max-width: 900px) {
+    .task-card-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .task-card-list {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* 加载更多 */

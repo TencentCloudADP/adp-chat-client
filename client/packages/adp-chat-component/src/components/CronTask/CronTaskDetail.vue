@@ -162,6 +162,7 @@
             :space-id="spaceId"
             :scope="scope"
             :user-id="userId"
+            :agent-id="agentId"
             :language="language"
             :i18n="props.i18n"
             @success="handleEditSuccess"
@@ -243,6 +244,8 @@ interface Props extends ThemeProps {
     scope?: number;
     /** C 端访客 ID，scope=USER 时必填 */
     userId?: string;
+    /** C 端 claw agent 运行态 ID（推送渠道/渠道设置按 AgentId 过滤，与远程终端渠道设置口径一致） */
+    agentId?: string;
     /** 语言 */
     language?: string;
     /** i18n 覆盖 */
@@ -257,6 +260,7 @@ const props = withDefaults(defineProps<Props>(), {
     spaceId: '',
     scope: AppTriggerScope.USER,
     userId: '',
+    agentId: '',
     language: 'zh-CN',
     i18n: () => ({}),
     pollInterval: 10 * 1000,

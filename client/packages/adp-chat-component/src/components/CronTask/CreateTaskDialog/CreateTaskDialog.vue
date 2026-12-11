@@ -48,6 +48,8 @@
                 <PushChannel
                     ref="pushChannelRef"
                     :application-id="applicationId"
+                    :user-id="userId"
+                    :agent-id="agentId"
                     :language="language"
                     :i18n="i18n"
                     @change="scrollBodyToBottom"
@@ -61,16 +63,17 @@
         </div>
 
         <div class="cron-create-task-dialog__footer">
-            <t-button theme="default" :disabled="confirmLoading" @click="handleClose">
-                {{ i18n.cancel }}
-            </t-button>
             <t-button
                 theme="primary"
+                size="large"
                 :loading="confirmLoading"
                 :disabled="detailLoading"
                 @click="handleConfirm"
             >
                 {{ i18n.confirm }}
+            </t-button>
+            <t-button theme="default" size="large" :disabled="confirmLoading" @click="handleClose">
+                {{ i18n.cancel }}
             </t-button>
         </div>
     </t-dialog>
@@ -110,30 +113,15 @@ import {
 import type { CreateAppTriggerPayload, ModifyAppTriggerPayload } from '../../../service/appTriggerApi';
 import { getTimerId } from '../../../utils/cronTask';
 import { getTriggerId } from '../../../utils/appTrigger';
+import type { CreateTaskDialogProps } from './types';
 
-interface Props {
-    visible: boolean;
-    editingTask?: TimerTaskSummary | TimerTask | null;
-    applicationId: string;
-    /** @deprecated AppTrigger 不再需要 spaceId */
-    spaceId?: string;
-    /**
-     * 触发器作用域（proto AppTriggerScope）。
-     * USER(2) = C 端访客，默认，需配合 userId；APP(1) = B 端管理员。
-     */
-    scope?: number;
-    /** C 端访客 ID，scope=USER 时必填 */
-    userId?: string;
-    language?: string;
-    i18n?: Partial<CronTaskI18n>;
-}
-
-const props = withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<CreateTaskDialogProps>(), {
     visible: false,
     editingTask: null,
     spaceId: '',
     scope: AppTriggerScope.USER,
     userId: '',
+    agentId: '',
     language: 'zh-CN',
     i18n: () => ({}),
 });
@@ -286,6 +274,7 @@ function _buildSchedule(freq: ReturnType<NonNullable<typeof frequencySelectorRef
  *   - TIMER_PUSH_CHANNEL_WECOM_BOT    → target 为企微 chat_id  → CHAT(2)
  *   - TIMER_PUSH_CHANNEL_WECOM_WEBHOOK→ 走 webhook_url，无目标 → UNSPECIFIED(0)
  *   - TIMER_PUSH_CHANNEL_NONE / UNSPECIFIED → UNSPECIFIED(0)
+ *   - 钉钉(5) / 飞书(6)（TODO(proto): 枚举自约定）→ 会话等同群聊语义 → CHAT(2)
  *
  * 该映射由 proto 语义唯一决定，任何 channel 新增/调整都应同步这里。
  */
@@ -294,6 +283,8 @@ function _resolvePushTargetType(channel: TimerPushChannelValue): number {
         case TimerPushChannel.WECHAT:
             return TimerPushTargetType.USER;
         case TimerPushChannel.WECOM_BOT:
+        case TimerPushChannel.DINGTALK:
+        case TimerPushChannel.LARK:
             return TimerPushTargetType.CHAT;
         // WECOM_WEBHOOK / NONE / UNSPECIFIED
         default:
@@ -581,10 +572,9 @@ defineExpose({ resetForm, fillFormWithTask });
 
 .cron-create-task-dialog__footer {
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
     gap: var(--td-size-4);
     padding-top: var(--td-size-5);
-    border-top: 1px solid var(--td-component-border);
     margin-top: var(--td-size-5);
 }
 </style>

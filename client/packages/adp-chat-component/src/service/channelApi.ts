@@ -64,6 +64,7 @@ export const ChannelType = {
     DINGTALK: 10013,            // 钉钉机器人
     WECOM_ROBOT_WS: 10014,      // 企微智能机器人（WebSocket 长连接）
     WECHAT_CLAWBOT: 10015,      // 微信 iLink ClawBot
+    LARK: 10016,                // 飞书机器人（WebSocket 长连接）
 } as const;
 export type ChannelType = typeof ChannelType[keyof typeof ChannelType];
 
@@ -103,6 +104,18 @@ export interface ChannelSpecRaw {
         };
         [key: string]: unknown;
     };
+    /** 钉钉机器人配置（存在即表示已提交凭证；AppSecret 后端一般不返回） */
+    DingTalk?: {
+        AppKey?: string;
+        AppSecret?: string;
+        [key: string]: unknown;
+    };
+    /** 飞书机器人配置（存在即表示已提交凭证；AppSecret 后端一般不返回） */
+    Lark?: {
+        AppId?: string;
+        AppSecret?: string;
+        [key: string]: unknown;
+    };
     [key: string]: unknown;
 }
 
@@ -117,6 +130,10 @@ export interface ChannelItem {
     qrcodeStatus?: string;
     /** 企微智能机器人配置是否存在（存在即已提交凭证） */
     wecomRobot?: boolean;
+    /** 钉钉机器人配置是否存在（存在即已提交凭证） */
+    dingTalk?: boolean;
+    /** 飞书机器人配置是否存在（存在即已提交凭证） */
+    lark?: boolean;
     createTime: number;
     updateTime: number;
     spec: ChannelSpecRaw;
@@ -222,10 +239,47 @@ async function forwardRequest(
  *   - 唯一性：账号 id 全局唯一 → 派生值必然唯一（比自增 count 更可靠，count 需中心协调防重）；
  *   - 存储：无需像 AgentId 那样单独持久化——账号 id 已存在后端 /account/info，
  *     随时可复现同一个 UserId，天然稳定。
+ *   - 幂等：入参已带 `chatclient_` 前缀时原样返回。上游（Index 的 cronTaskUserId /
+ *     channelSettingUserId）已派生过一次，这里再调曾产生 `chatclient_chatclient_xxx`
+ *     双前缀脏数据写入 spec.UserAgent.UserId，导致渠道归属匹配失败。
  */
+/** 渠道归属用户 ID 前缀（与账号自身会话隔离，对齐 webim 语义） */
+const CHANNEL_USER_ID_PREFIX = 'chatclient_';
+
 export function buildChannelUserId(accountId: string): string {
     const id = (accountId || '').trim();
-    return id ? `chatclient_${id}` : '';
+    if (!id) return '';
+    return id.startsWith(CHANNEL_USER_ID_PREFIX) ? id : `${CHANNEL_USER_ID_PREFIX}${id}`;
+}
+
+/**
+ * 归一化渠道归属用户 ID：折叠历史重复前缀（如 `chatclient_chatclient_x` → `chatclient_x`）。
+ * 仅用于匹配比较（兼容存量双前缀脏数据），不要用归一化值创建/更新渠道——
+ * 新渠道会话按 spec.UserAgent.UserId 原值归属。
+ */
+export function normalizeChannelUserId(userId: string): string {
+    let id = (userId || '').trim();
+    while (id.startsWith(CHANNEL_USER_ID_PREFIX + CHANNEL_USER_ID_PREFIX)) {
+        id = id.slice(CHANNEL_USER_ID_PREFIX.length);
+    }
+    return id;
+}
+
+/**
+ * 递归去除对象/数组中所有字符串值的前后空白符（渠道凭证等参数防御性处理）。
+ * 仅处理字符串值，键名与非字符串类型保持不变。
+ */
+function trimSpecStrings<T>(value: T): T {
+    if (typeof value === 'string') return value.trim() as T;
+    if (Array.isArray(value)) return value.map((item) => trimSpecStrings(item)) as T;
+    if (value && typeof value === 'object') {
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+            out[k] = trimSpecStrings(v);
+        }
+        return out as T;
+    }
+    return value;
 }
 
 /** 将原始渠道数据标准化为 ChannelItem */
@@ -241,6 +295,8 @@ function normalizeChannelItem(raw: ChannelRawItem): ChannelItem {
         // 微信 Spec.WechatClawBot.QrcodeStatus（扫码状态）
         qrcodeStatus: (spec.WechatClawBot?.QrcodeStatus || '') as string,
         wecomRobot: !!spec.WecomRobot,
+        dingTalk: !!spec.DingTalk,
+        lark: !!spec.Lark,
         createTime: (raw.CreateTime || 0) as number,
         updateTime: (raw.UpdateTime || 0) as number,
         spec: spec as ChannelSpecRaw,
@@ -253,6 +309,8 @@ function normalizeChannelItem(raw: ChannelRawItem): ChannelItem {
 
 /**
  * 获取渠道列表（scene=1，C 端 claw 模式）
+ * 传参对齐 adp-frontend gpt-demo 渠道管理页（DescribeChannelList 生产实测）：
+ * PageNumber 1-based 直传（pagination.index 从 1 开始）；FilterList 空时不携带。
  */
 export async function describeChannelList(
     params: DescribeChannelListParams,
@@ -269,9 +327,11 @@ export async function describeChannelList(
         {
             AppId: params.applicationId,
             Scene: ChannelScene.C_END,
-            PageNumber: (params.pageNumber ?? 1) - 1,
+            // proto 约定页码从 1 开始（必须 >0），1-based 直传不做 -1 转换
+            PageNumber: params.pageNumber ?? 1,
             PageSize: params.pageSize ?? 100,
-            FilterList: filterList,
+            // FilterList 为空时不携带（对齐 gpt-demo release/channel/index.vue）
+            ...(filterList.length > 0 ? { FilterList: filterList } : {}),
         },
     );
     const rawList = (data.ChannelList || data.channel_list || []) as ChannelRawItem[];
@@ -328,7 +388,8 @@ export async function createChannel(
         params.applicationId,
         {
             AppId: params.applicationId,
-            Spec: spec,
+            // 统一去除字符串参数前后空白符（如手动粘贴的凭证带空格）
+            Spec: trimSpecStrings(spec),
         },
     );
     return {
@@ -391,7 +452,8 @@ export async function modifyChannel(
             AppId: params.applicationId,
             ChannelId: params.channelId,
             Scene: ChannelScene.C_END,
-            Spec: spec,
+            // 统一去除字符串参数前后空白符（与 createChannel 一致）
+            Spec: trimSpecStrings(spec),
             UpdateMask: maskPaths.length > 0 ? { Paths: maskPaths } : undefined,
         },
     );
